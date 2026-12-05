@@ -359,7 +359,7 @@ public sealed partial class PlayerViewModel
         _driverFailed = true;
         AppLog.Warn($"{name} unavailable, using the shader layer: {line}");
         ApplyImage();
-        OsdRequested?.Invoke(Loc.F("osd.driverFallback", name));
+        ShowOsd(Loc.F("osd.driverFallback", name), OsdIcon.Sparkle);
     }
 
     /// <summary>Applies scaler presets, picture adjustments, or the interactive split-screen comparison shader.</summary>
@@ -481,7 +481,7 @@ public sealed partial class PlayerViewModel
                 ApplyImage();
                 var to = _loadedLayer?.Name ?? LayerLabel(CurrentPreset);
                 AppLog.Warn($"GPU fell behind ({(long)drops} dropped frames, {_height:0}p): {from} -> {to}");
-                OsdRequested?.Invoke(Loc.F("osd.gpuFallback", from, to));
+                ShowOsd(Loc.F("osd.gpuFallback", from, to), OsdIcon.Sparkle);
                 break;
         }
     }

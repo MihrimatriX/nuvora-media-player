@@ -101,7 +101,7 @@ public sealed partial class PlayerViewModel
     {
         var i = ColorLooks.All.ToList().FindIndex(l => l.Id == LookId);
         LookId = ColorLooks.All[(i + 1) % ColorLooks.All.Count].Id;
-        ShowOsd(Loc.F("osd.look", LookName));
+        ShowOsd(Loc.F("osd.look", LookName), OsdIcon.Sparkle);
     }
 
     public void ToggleGrain() => Grain = Grain > 0 ? 0 : DefaultGrain;

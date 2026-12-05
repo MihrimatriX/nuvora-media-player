@@ -20,11 +20,25 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <!-- Press feedback: shrinks 4 % around the centre and springs back. -->
+        <Setter Property="RenderTransform" Value="none" />
+        <Setter Property="Transitions">
+          <Transitions>
+            <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+          </Transitions>
+        </Setter>
         <Setter Property="Template">
           <ControlTemplate>
             <Panel>
               <Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
-                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" />
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <Border.Transitions>
+                  <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                  </Transitions>
+                </Border.Transitions>
+              </Border>
               <Border Name="hover" Background="White" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0">
                 <Border.Transitions>
                   <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions>
@@ -41,6 +55,7 @@
         </Setter>
         <Style Selector="^:pointerover /template/ Border#hover"><Setter Property="Opacity" Value="0.07" /></Style>
         <Style Selector="^:pressed /template/ Border#hover"><Setter Property="Opacity" Value="0.12" /></Style>
+        <Style Selector="^:pressed"><Setter Property="RenderTransform" Value="scale(0.96)" /></Style>
         <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
         <Style Selector="^:focus-visible /template/ Border#focus"><Setter Property="IsVisible" Value="True" /></Style>
       </ControlTheme>
@@ -59,8 +74,19 @@
           <ControlTemplate>
             <Panel>
               <Border Name="bg" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
-                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" />
-              <Border Name="hover" Background="White" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0" />
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <Border.Transitions>
+                  <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.18" />
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+                  </Transitions>
+                </Border.Transitions>
+              </Border>
+              <Border Name="hover" Background="White" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0">
+                <Border.Transitions>
+                  <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions>
+                </Border.Transitions>
+              </Border>
               <Border Name="focus" CornerRadius="{TemplateBinding CornerRadius}" BorderBrush="{DynamicResource FocusRing}"
                       BorderThickness="2" IsVisible="False" />
               <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
@@ -432,6 +458,69 @@
       <Setter Property="Background" Value="{DynamicResource Line2}" />
       <Setter Property="Margin" Value="6,4" />
       <Setter Property="Height" Value="1" />
+    </Style>
+
+    <!-- Surfaces -->
+    <!-- Side sheets over video (Görüntü & Ses, Oynatma listesi): tinted glass with a lit top edge. -->
+    <Style Selector="Border.glass">
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusXl}" />
+      <Setter Property="Background" Value="{DynamicResource GlassSheet}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GlassEdge}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BoxShadow" Value="inset 0 1 0 0 #12FFFFFF, 0 24 60 0 #73000000" />
+    </Style>
+    <!-- Floating pills and badges over video (OSD, split badges, bypass). -->
+    <Style Selector="Border.pillGlass">
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusFull}" />
+      <Setter Property="Background" Value="{DynamicResource GlassBar}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GlassEdge}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BoxShadow" Value="0 8 24 0 #66000000" />
+    </Style>
+    <!-- Small mono tags (formats, codecs). -->
+    <Style Selector="Border.tag">
+      <Setter Property="Margin" Value="0,2,8,2" />
+      <Setter Property="Padding" Value="8,3" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusXs}" />
+      <Setter Property="Background" Value="{DynamicResource Fill5}" />
+    </Style>
+    <Style Selector="Border.tag > TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource Fg2}" />
+    </Style>
+
+    <!-- Media cards (recently played): lift 2 px and brighten the edge on hover. -->
+    <Style Selector="Button.media">
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Background" Value="{DynamicResource GlassCard}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Fill4}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.media:pointerover">
+      <Setter Property="RenderTransform" Value="translateY(-2px)" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line3}" />
+    </Style>
+    <Style Selector="Button.media:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.98)" />
+    </Style>
+
+    <!-- Skeleton placeholder. The pulse runs only while .loading is set, so an idle placeholder costs no frames. -->
+    <Style Selector="Border.skeleton">
+      <Setter Property="Background" Value="{DynamicResource Skeleton}" />
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Border.skeleton.loading">
+      <Style.Animations>
+        <Animation Duration="0:0:1.1" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.35" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.9" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
     </Style>
   </Application.Styles>
 </Application>

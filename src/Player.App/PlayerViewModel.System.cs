@@ -17,6 +17,7 @@ public sealed partial class PlayerViewModel
 
     public string TotalWatchTimeText => SystemInfo.WatchTime(_settings.Recent.Sum(r => r.Position));
     public int TotalRecentCount => _settings.Recent.Count;
+    public string TotalRecentText => Loc.F("start.mediaFiles", TotalRecentCount);
 
     void OnSystemProperty(string name, object? value)
     {
@@ -38,11 +39,14 @@ public sealed partial class PlayerViewModel
 
     void NotifySystemInfo()
     {
+        OnPropertyChanged(nameof(GpuDisplayName));
         OnPropertyChanged(nameof(HwdecDisplayName));
         OnPropertyChanged(nameof(HwdecDetail));
         OnPropertyChanged(nameof(AudioBackendDisplayName));
         OnPropertyChanged(nameof(AudioDeviceDisplayName));
         OnPropertyChanged(nameof(FfmpegDisplayName));
+        OnPropertyChanged(nameof(TotalWatchTimeText));
+        OnPropertyChanged(nameof(TotalRecentText));
     }
 
     partial void OnMpvVersionChanged(string value) => OnPropertyChanged(nameof(MpvEngineDisplayName));

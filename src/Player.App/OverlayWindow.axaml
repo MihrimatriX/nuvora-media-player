@@ -6,15 +6,69 @@
         Title="Nuvora Player" Icon="/Assets/app.ico" SystemDecorations="None" ShowInTaskbar="False" CanResize="False"
         Background="Transparent" TransparencyLevelHint="Transparent">
   <Window.Styles>
-    <!-- Auto-hiding chrome: 180 ms fade -->
-    <Style Selector="Panel#Chrome, Border#Header">
+    <!-- Auto-hiding chrome: 180 ms fade; the bar sinks and the header rises a few pixels as they go. -->
+    <Style Selector="Panel#Chrome, Border#Header, Border#Bar">
       <Setter Property="Transitions">
-        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.18" /></Transitions>
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.24" Easing="CubicEaseOut" />
+        </Transitions>
       </Setter>
     </Style>
     <Style Selector="Panel#Chrome.hidden, Border#Header.hidden">
       <Setter Property="Opacity" Value="0" />
       <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel#Chrome.hidden Border#Bar">
+      <Setter Property="RenderTransform" Value="translateY(14px)" />
+    </Style>
+    <Style Selector="Border#Header.hidden">
+      <Setter Property="RenderTransform" Value="translateY(-8px)" />
+    </Style>
+
+    <!-- Icon swaps (play/pause, full screen, maximise) cross-fade with a small scale instead of popping. -->
+    <Style Selector="Path.morph">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.14" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="BackEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Path.morph.off">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="RenderTransform" Value="scale(0.55)" />
+    </Style>
+
+    <!-- Seek bar: sleek 4 px at rest, expands to 7 px with a full-size knob under the pointer or while dragging. -->
+    <Style Selector="Grid#SeekHost Border.rail, Grid#SeekHost Canvas#Ticks, Grid#SeekHost Slider.seek /template/ RepeatButton">
+      <Setter Property="RenderTransform" Value="scaleY(1)" />
+      <Setter Property="Transitions">
+        <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" /></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Grid#SeekHost:pointerover Border.rail, Grid#SeekHost:pointerover Canvas#Ticks, Grid#SeekHost:pointerover Slider.seek /template/ RepeatButton, Grid#SeekHost.scrubbing Border.rail, Grid#SeekHost.scrubbing Canvas#Ticks, Grid#SeekHost.scrubbing Slider.seek /template/ RepeatButton">
+      <Setter Property="RenderTransform" Value="scaleY(1.75)" />
+    </Style>
+    <Style Selector="Grid#SeekHost Slider.seek /template/ Thumb#thumb">
+      <Setter Property="RenderTransform" Value="scale(0.7)" />
+      <Setter Property="Transitions">
+        <Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="BackEaseOut" /></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Grid#SeekHost:pointerover Slider.seek /template/ Thumb#thumb, Grid#SeekHost Slider.seek /template/ Thumb#thumb:pressed">
+      <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+
+    <!-- Drop target while files are dragged over a playing video. -->
+    <Style Selector="Border#DropOverlay">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Panel#Root.dragover Border#DropOverlay">
+      <Setter Property="Opacity" Value="1" />
     </Style>
 
     <!-- Header variants: over video (52), start screen (44), solid behind panels/settings (44). -->
@@ -40,14 +94,12 @@
     <!-- Near-transparent, so the whole video area receives mouse input instead of passing it through. -->
     <Border x:Name="HitArea" Background="#01000000" />
 
-    <app:StartView IsVisible="{Binding IsIdle}" />
+    <app:StartView x:Name="Start" IsVisible="{Binding IsIdle}" app:Motion.Enter="Fade" />
 
     <!-- ================= Interactive Before/After Split-Screen Comparison ================= -->
     <Canvas x:Name="SplitOverlay" IsVisible="{Binding IsSplitCompare}">
       <!-- Left badge: ÖNCE (Original) -->
-      <Border x:Name="SplitLeftBadge" Canvas.Top="64" Padding="12,6" CornerRadius="999"
-              Background="#D90E1016" BorderBrush="{DynamicResource Line3}" BorderThickness="1"
-              BoxShadow="0 8 24 0 #66000000" IsHitTestVisible="False">
+      <Border x:Name="SplitLeftBadge" Classes="pillGlass" Canvas.Top="64" Padding="12,6" IsHitTestVisible="False">
         <StackPanel Orientation="Horizontal" Spacing="7">
           <TextBlock Text="{app:T player.before}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Fg3}" VerticalAlignment="Center" />
           <Border Width="3" Height="3" CornerRadius="2" Background="{DynamicResource Fg4}" VerticalAlignment="Center" />
@@ -56,9 +108,7 @@
       </Border>
 
       <!-- Right badge: SONRA (Enhanced) -->
-      <Border x:Name="SplitRightBadge" Canvas.Top="64" Padding="12,5,8,5" CornerRadius="999"
-              Background="#D90E1016" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
-              BoxShadow="0 8 24 0 #66000000">
+      <Border x:Name="SplitRightBadge" Classes="pillGlass" Canvas.Top="64" Padding="12,5,8,5" BorderBrush="{DynamicResource Accent}">
         <StackPanel Orientation="Horizontal" Spacing="7">
           <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" VerticalAlignment="Center" />
           <TextBlock Text="{app:T player.after}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" />
@@ -78,7 +128,7 @@
         <Border Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="#40000000" IsHitTestVisible="False" />
         <Border Width="2" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="#F2FFFFFF" IsHitTestVisible="False" />
         <Border x:Name="SplitKnob" Width="44" Height="44" CornerRadius="22" HorizontalAlignment="Center" VerticalAlignment="Center"
-                Background="#E60E1016" BorderBrush="White" BorderThickness="2"
+                Background="{DynamicResource GlassStrong}" BorderBrush="White" BorderThickness="2"
                 BoxShadow="0 8 24 0 #80000000, 0 0 0 5 #406D5AE6" IsHitTestVisible="False">
           <Viewbox Classes="i20">
             <Path Classes="bold" Data="{StaticResource IcoSplitArrows}" Stroke="White" />
@@ -88,31 +138,36 @@
     </Canvas>
 
     <!-- Instant full-screen bypass pill (shown while holding '\') -->
-    <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,64,0,0" Padding="14,6" CornerRadius="999"
-            Background="#D90E1016" BorderBrush="{DynamicResource Line3}" BorderThickness="1"
-            BoxShadow="0 8 24 0 #66000000" IsVisible="{Binding IsBypassed}" IsHitTestVisible="False">
+    <Border Classes="pillGlass" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,64,0,0" Padding="14,6"
+            IsVisible="{Binding IsBypassed}" IsHitTestVisible="False" app:Motion.Enter="Down">
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Ellipse Width="7" Height="7" Fill="{DynamicResource Fg3}" VerticalAlignment="Center" />
         <TextBlock Text="{app:T player.originalIMAGE}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center" />
       </StackPanel>
     </Border>
 
-    <!-- OSD toast notification (volume, speed, loop, screenshot, delays, etc.) -->
-    <Border x:Name="OsdPill" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,58,0,0" Padding="18,8" CornerRadius="999"
-            Background="#E60E1016" BorderBrush="{DynamicResource Line3}" BorderThickness="1"
+    <!-- OSD toast notification (volume, speed, loop, screenshot, delays, etc.): icon badge, drops in, fades out. -->
+    <Border x:Name="OsdPill" Classes="pillGlass" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,58,0,0" Padding="8,6,16,6"
             BoxShadow="0 12 32 0 #80000000" IsVisible="False" IsHitTestVisible="False">
       <Border.Transitions>
         <Transitions>
-          <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+          <DoubleTransition Property="Opacity" Duration="0:0:0.22" />
         </Transitions>
       </Border.Transitions>
-      <TextBlock x:Name="OsdText" Classes="mono" FontSize="13" FontWeight="Bold" Foreground="White" />
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
+          <Viewbox Classes="i14">
+            <Path x:Name="OsdIconPath" Data="{StaticResource IcoInfo}" Stroke="White" StrokeThickness="1.9" />
+          </Viewbox>
+        </Border>
+        <TextBlock x:Name="OsdText" Classes="mono" FontSize="13" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
+      </StackPanel>
     </Border>
 
     <!-- Technical OSD stats card ('I' shortcut or right-click menu) -->
     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="20,60,0,0" Padding="14,10" CornerRadius="14"
-            Background="#D90E1016" BorderBrush="{DynamicResource Line3}" BorderThickness="1"
-            IsVisible="{Binding ShowStats}" IsHitTestVisible="False">
+            Background="{DynamicResource GlassBar}" BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1"
+            BoxShadow="0 12 32 0 #80000000" IsVisible="{Binding ShowStats}" IsHitTestVisible="False" app:Motion.Enter="Up">
       <StackPanel Spacing="4">
         <TextBlock Text="{app:T player.mediaAndPlaybackInfo}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentText}" />
         <TextBlock Classes="mono" Text="{Binding StatsSummary}" FontSize="11.5" LineHeight="18" Foreground="{DynamicResource Fg}" />
@@ -139,13 +194,13 @@
       </Border>
 
       <!-- Thin progress line while the Görüntü & Ses panel covers the bar -->
-      <ProgressBar Classes="thin" Background="#24FFFFFF" VerticalAlignment="Bottom" Margin="24,0,24,18"
+      <ProgressBar Classes="thin" Background="{DynamicResource SeekRail}" VerticalAlignment="Bottom" Margin="24,0,24,18"
                    Maximum="{Binding Duration}" Value="{Binding Position, Mode=OneWay}" IsVisible="{Binding IsSidePanelOpen}" />
 
       <!-- Bottom bar -->
       <Border x:Name="Bar" VerticalAlignment="Bottom" MaxWidth="1020" Margin="24,0,24,24" Padding="18,14,18,10"
-              CornerRadius="24" Background="#D90E1016" BorderBrush="{DynamicResource Line3}" BorderThickness="1"
-              BoxShadow="inset 0 1 0 0 #0FFFFFFF, 0 24 60 0 #66000000" IsVisible="{Binding !IsSheetOpen}">
+              CornerRadius="{StaticResource Radius2Xl}" Background="{DynamicResource GlassBar}" BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1"
+              BoxShadow="inset 0 1 0 0 #14FFFFFF, 0 24 60 0 #73000000" IsVisible="{Binding !IsSheetOpen}">
         <StackPanel>
           <Grid ColumnDefinitions="*,Auto" Margin="2,0">
             <TextBlock FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom">
@@ -163,41 +218,42 @@
 
           <!-- Seek bar: rail, buffer, hover track, A-B loop bar, chapter gaps, hover marker + SmartSeek preview card -->
           <Grid x:Name="SeekHost" Height="24" Margin="0,6,0,0" Background="Transparent">
-            <Border Height="6" CornerRadius="3" Background="#24FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False" />
-            <Border x:Name="BufferBar" Height="6" CornerRadius="3" Background="#3DFFFFFF" HorizontalAlignment="Left"
+            <Border Classes="rail" Height="4" CornerRadius="2" Background="{DynamicResource SeekRail}" VerticalAlignment="Center" IsHitTestVisible="False" />
+            <Border x:Name="BufferBar" Classes="rail" Height="4" CornerRadius="2" Background="{DynamicResource SeekBuffer}" HorizontalAlignment="Left"
                     VerticalAlignment="Center" Width="0" IsHitTestVisible="False" />
-            <Border x:Name="HoverTrack" Height="6" CornerRadius="3" Background="#29FFFFFF" HorizontalAlignment="Left"
+            <Border x:Name="HoverTrack" Classes="rail" Height="4" CornerRadius="2" Background="{DynamicResource SeekHover}" HorizontalAlignment="Left"
                     VerticalAlignment="Center" Width="0" IsVisible="False" IsHitTestVisible="False" />
-            <Border x:Name="AbLoopBar" Height="6" CornerRadius="2" Background="{DynamicResource AccentTint}"
+            <Border x:Name="AbLoopBar" Classes="rail" Height="4" CornerRadius="2" Background="{DynamicResource AccentTint}"
                     BorderBrush="{DynamicResource Accent}" BorderThickness="1" HorizontalAlignment="Left"
                     VerticalAlignment="Center" Width="0" IsVisible="False" IsHitTestVisible="False" />
             <Slider x:Name="SeekBar" Classes="seek" Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position}"
                     AutomationProperties.Name="{app:T player.playbackPosition}" />
             <Canvas x:Name="Ticks" IsHitTestVisible="False" />
-            <Border x:Name="HoverLine" Width="2" Height="18" CornerRadius="1" Background="White" HorizontalAlignment="Left"
+            <Border x:Name="HoverLine" Width="2" Height="16" CornerRadius="1" Background="White" HorizontalAlignment="Left"
                     VerticalAlignment="Center" IsVisible="False" IsHitTestVisible="False" />
             <Canvas IsHitTestVisible="False">
               <!-- SmartSeek floating preview card -->
-              <Border x:Name="HoverBubble" Canvas.Top="-156" CornerRadius="12" Background="#EB0E1016"
-                      BorderBrush="{DynamicResource Line3}" BorderThickness="1"
-                      BoxShadow="0 14 36 0 #80000000" IsVisible="False">
-                <StackPanel Margin="5">
-                  <Border Width="176" Height="99" CornerRadius="8" ClipToBounds="True" Background="#181B24">
+              <Border x:Name="HoverBubble" Canvas.Top="-156" CornerRadius="{StaticResource RadiusMd}" Background="{DynamicResource GlassStrong}"
+                      BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1"
+                      BoxShadow="0 14 36 0 #80000000" IsVisible="False" app:Motion.Enter="Up">
+                <StackPanel Margin="5" Spacing="4">
+                  <Border Width="184" Height="103" CornerRadius="{StaticResource RadiusSm}" ClipToBounds="True" Background="{DynamicResource ThumbBg}">
                     <Panel>
+                      <Border x:Name="HoverSkeleton" Classes="skeleton" />
                       <Viewbox Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.3">
                         <Path Data="{StaticResource IcoScreen}" />
                       </Viewbox>
-                      <Image x:Name="HoverThumb" Width="176" Height="99" Stretch="UniformToFill" />
+                      <Image x:Name="HoverThumb" Width="184" Height="103" Stretch="UniformToFill" />
                     </Panel>
                   </Border>
-                  <Grid Margin="4,5,4,2" ColumnDefinitions="Auto,*,Auto">
-                    <Border CornerRadius="6" Background="#33FFFFFF" Padding="6,2">
+                  <TextBlock x:Name="HoverChapter" Margin="4,1,4,0" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"
+                             MaxWidth="176" TextTrimming="CharacterEllipsis" IsVisible="False" />
+                  <Grid Margin="4,0,4,2" ColumnDefinitions="Auto,*">
+                    <Border CornerRadius="{StaticResource RadiusXs}" Background="{DynamicResource BadgeGlass}" Padding="6,2">
                       <TextBlock x:Name="HoverText" Classes="mono" FontSize="11" FontWeight="Bold" Foreground="White" />
                     </Border>
                     <TextBlock x:Name="HoverDelta" Grid.Column="1" Classes="mono" FontSize="10.5" Foreground="{DynamicResource Fg3}"
-                               Margin="8,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="HoverChapter" Grid.Column="2" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"
-                               HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="70" TextTrimming="CharacterEllipsis" />
+                               HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </Grid>
                 </StackPanel>
               </Border>
@@ -248,8 +304,8 @@
               <Button Classes="play" Command="{Binding TogglePauseCommand}" ToolTip.Tip="{app:T player.playPauseSpace}" AutomationProperties.Name="{app:T player.playOrPause}">
                 <Viewbox Classes="i20">
                   <Panel>
-                    <Path Classes="fill" IsVisible="{Binding !IsPaused}" Data="{StaticResource IcoPause}" />
-                    <Path Classes="fill" IsVisible="{Binding IsPaused}" Data="{StaticResource IcoPlay}" />
+                    <Path Classes="fill morph" Classes.off="{Binding IsPaused}" Data="{StaticResource IcoPause}" />
+                    <Path Classes="fill morph" Classes.off="{Binding !IsPaused}" Data="{StaticResource IcoPlay}" />
                   </Panel>
                 </Viewbox>
               </Button>
@@ -295,8 +351,8 @@
               <Button Classes="icon" Click="OnFullScreen" ToolTip.Tip="{Binding FullScreenTip}" AutomationProperties.Name="{app:T player.fullScreen}">
                 <Viewbox Classes="i19">
                   <Panel>
-                    <Path IsVisible="{Binding !IsFullScreen}" Data="{StaticResource IcoFullscreen}" />
-                    <Path IsVisible="{Binding IsFullScreen}" Data="{StaticResource IcoFullscreenExit}" />
+                    <Path Classes="morph" Classes.off="{Binding IsFullScreen}" Data="{StaticResource IcoFullscreen}" />
+                    <Path Classes="morph" Classes.off="{Binding !IsFullScreen}" Data="{StaticResource IcoFullscreenExit}" />
                   </Panel>
                 </Viewbox>
               </Button>
@@ -306,8 +362,25 @@
       </Border>
     </Panel>
 
-    <app:AvPanel Margin="0,44,0,0" IsVisible="{Binding IsPanelOpen}" />
-    <app:PlaylistPanel Margin="0,44,0,0" IsVisible="{Binding IsPlaylistOpen}" />
+    <app:AvPanel Margin="0,44,0,0" IsVisible="{Binding IsPanelOpen}" app:Motion.Enter="Right" />
+    <app:PlaylistPanel Margin="0,44,0,0" IsVisible="{Binding IsPlaylistOpen}" app:Motion.Enter="Right" />
+
+    <!-- ================= Drop target over a playing video ================= -->
+    <Panel IsVisible="{Binding !IsIdle}" IsHitTestVisible="False">
+      <Border x:Name="DropOverlay" Margin="16,60,16,16" CornerRadius="{StaticResource Radius2Xl}" Background="{DynamicResource DropBackdrop}">
+        <Panel>
+          <Rectangle RadiusX="24" RadiusY="24" Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="4,3" />
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+            <Border Width="72" Height="72" CornerRadius="22" HorizontalAlignment="Center" Background="{DynamicResource AccentSoft}"
+                    BorderBrush="{DynamicResource AccentHalo}" BorderThickness="1" BoxShadow="0 0 40 0 #406D5AE6">
+              <Viewbox Classes="i28"><Path Data="{StaticResource IcoUpload}" Stroke="White" StrokeThickness="1.7" /></Viewbox>
+            </Border>
+            <TextBlock Text="{app:T player.dropToPlay}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" />
+            <TextBlock Text="{app:T player.dropHint}" FontSize="13" Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center" />
+          </StackPanel>
+        </Panel>
+      </Border>
+    </Panel>
 
     <!-- ================= Header (custom title bar) ================= -->
     <Border x:Name="Header" VerticalAlignment="Top" Classes.solid="{Binding IsSheetOpen}" Classes.start="{Binding IsIdle}"
@@ -324,13 +397,13 @@
           <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" MaxWidth="560" TextTrimming="CharacterEllipsis" />
           <TextBlock Classes="mono" Text="{Binding TechInfo}" FontSize="11.5" Foreground="{DynamicResource Fg2}" HorizontalAlignment="Center" />
         </StackPanel>
-        <Border Grid.Column="1" Padding="12,4" CornerRadius="999" Background="{DynamicResource Fill3}" VerticalAlignment="Center"
+        <Border Grid.Column="1" Padding="12,4" CornerRadius="{StaticResource RadiusFull}" Background="{DynamicResource Fill3}" VerticalAlignment="Center"
                 IsVisible="{Binding ShowFileChip}" IsHitTestVisible="False">
           <TextBlock Text="{Binding FileChip}" FontSize="13" Foreground="{DynamicResource Fg3}" MaxWidth="520" TextTrimming="CharacterEllipsis" />
         </Border>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0">
-          <Button Height="30" Padding="12,0" Margin="0,0,6,0" CornerRadius="15" Background="#800E1016" BorderBrush="{DynamicResource Line3}"
+          <Button Height="30" Padding="12,0" Margin="0,0,6,0" CornerRadius="15" Background="{DynamicResource GlassPill}" BorderBrush="{DynamicResource GlassEdge}"
                   BorderThickness="1" FontSize="12" IsVisible="{Binding ShowTitleBlock}" Command="{Binding TogglePanelCommand}"
                   ToolTip.Tip="{app:T player.pictureSoundPanelE}" AutomationProperties.Name="{app:T player.pictureEnhancement}">
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -354,8 +427,8 @@
           <Button Classes="win" Click="OnMaximize" ToolTip.Tip="{app:T player.maximizeRestore}" AutomationProperties.Name="{app:T player.maximize}">
             <Viewbox Classes="i14">
               <Panel>
-                <Path IsVisible="{Binding !IsMaximized}" Data="{StaticResource IcoMax}" />
-                <Path IsVisible="{Binding IsMaximized}" Data="{StaticResource IcoRestore}" />
+                <Path Classes="morph" Classes.off="{Binding IsMaximized}" Data="{StaticResource IcoMax}" />
+                <Path Classes="morph" Classes.off="{Binding !IsMaximized}" Data="{StaticResource IcoRestore}" />
               </Panel>
             </Viewbox>
           </Button>
@@ -366,11 +439,12 @@
       </Grid>
     </Border>
 
-    <app:SettingsView x:Name="Settings" IsVisible="{Binding IsSettingsOpen}" />
+    <app:SettingsView x:Name="Settings" IsVisible="{Binding IsSettingsOpen}" app:Motion.Enter="Fade" />
 
     <!-- Subtitle search modal overlay -->
-    <Panel Background="#8A000000" IsVisible="{Binding IsSubtitleSearchOpen}">
-      <app:SubtitleSearchSheet HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <Panel Background="{DynamicResource ModalBackdrop}" IsVisible="{Binding IsSubtitleSearchOpen}" app:Motion.Enter="Fade">
+      <app:SubtitleSearchSheet HorizontalAlignment="Center" VerticalAlignment="Center" app:Motion.Enter="Scale"
+                               IsVisible="{Binding IsSubtitleSearchOpen}" />
     </Panel>
   </Panel>
 </Window>

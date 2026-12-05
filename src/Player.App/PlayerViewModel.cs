@@ -18,6 +18,7 @@ public sealed record PlaylistEntry(string Filename, bool Current, string? Title)
     public string Label => Title ?? Path.GetFileName(Filename);
 }
 public sealed record AudioDeviceInfo(string Name, string Description);
+public enum OsdIcon { Info, Volume, Muted, SeekBack, SeekFwd, Speed, Subtitle, Loop, Camera, Sparkle, List, Fit, Pin, Check }
 
 /// <summary>Playback state and commands. Image (.Image.cs) and audio (.Audio.cs) panels are partial files.</summary>
 public sealed partial class PlayerViewModel : ObservableObject
@@ -64,6 +65,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     public event Action<int, Bitmap>? ThumbnailReady;
     /// <summary>Raised when a brief OSD toast pill should appear on screen.</summary>
     public event Action<string>? OsdRequested;
+    public OsdIcon LastOsdIcon { get; private set; } = OsdIcon.Info;
     double _dw, _dh;
     string? _fittedPath;
 
@@ -179,14 +181,20 @@ public sealed partial class PlayerViewModel : ObservableObject
     public bool IsImageTab { get => !IsAudioTab; set => IsAudioTab = !value; }
     public bool IsSheetOpen => IsPanelOpen || IsSettingsOpen || IsPlaylistOpen || IsSubtitleSearchOpen;
     public bool ShowTitleBlock => !IsIdle && !IsSheetOpen;
-    public bool ShowFileChip => !IsIdle && IsSheetOpen;
+    public bool ShowFileChip => !IsIdle && IsSheetOpen && !string.IsNullOrEmpty(FileChip);
 
     // Subtitle search
     [ObservableProperty] public partial string SubtitleQuery { get; set; } = "";
     [ObservableProperty] public partial string SubtitleLang { get; set; } = "tur";
-    [ObservableProperty] public partial bool IsSubtitleSearching { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSubtitleEmptyInitial), nameof(ShowSubtitleNotFound), nameof(HasSubtitleResults))]
+    public partial bool IsSubtitleSearching { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSubtitleEmptyInitial), nameof(ShowSubtitleNotFound))]
+    public partial bool HasSearchedSubtitles { get; set; }
     [ObservableProperty] public partial string? SubtitleSearchStatus { get; set; }
     [ObservableProperty] public partial ObservableCollection<SubtitleItem> SubtitleResults { get; set; } = [];
+    public bool HasSubtitleResults => !IsSubtitleSearching && SubtitleResults.Count > 0;
+    public bool ShowSubtitleEmptyInitial => !IsSubtitleSearching && !HasSearchedSubtitles && SubtitleResults.Count == 0;
+    public bool ShowSubtitleNotFound => !IsSubtitleSearching && HasSearchedSubtitles && SubtitleResults.Count == 0;
 
     /// <summary>Set by the view while the seek bar is held, so slider coercion never triggers a seek.
     /// While held, seeks go to the nearest keyframe and only one is in flight at a time; releasing the bar
@@ -445,7 +453,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         ApplyAudioFilters();
         ApplyDisplayFormat();
         ApplyLoopMode();
-        App.SetAccent(_settings.Accent);
+        App.ApplyTheme(_settings, Hero?.Thumbnail);
         Loc.SetLanguage(_settings.Language);
         _settings.Save();
         OnPropertyChanged(nameof(Settings));
@@ -498,7 +506,13 @@ public sealed partial class PlayerViewModel : ObservableObject
         return null;
     }
 
-    public void ShowOsd(string message) => OsdRequested?.Invoke(message);
+    public void ShowOsd(string message, OsdIcon icon = OsdIcon.Info)
+    {
+        LastOsdIcon = icon;
+        OsdRequested?.Invoke(message);
+    }
+
+    [RelayCommand] void DismissError() => ErrorText = null;
 
     public void Shutdown()
     {
@@ -542,13 +556,13 @@ public sealed partial class PlayerViewModel : ObservableObject
     public void SetSpeed(double speed)
     {
         _player.Command("set", "speed", Inv(speed));
-        ShowOsd(Loc.F("osd.speed", speed.ToString("0.##", CultureInfo.InvariantCulture)));
+        ShowOsd(Loc.F("osd.speed", speed.ToString("0.##", CultureInfo.InvariantCulture)), OsdIcon.Speed);
     }
 
     public void SeekRelative(double seconds)
     {
         _player.Command("seek", Inv(seconds), "relative");
-        ShowOsd(Loc.F("osd.seconds", seconds > 0 ? $"+{seconds:0}" : $"{seconds:0}"));
+        ShowOsd(Loc.F("osd.seconds", seconds > 0 ? $"+{seconds:0}" : $"{seconds:0}"), seconds >= 0 ? OsdIcon.SeekFwd : OsdIcon.SeekBack);
     }
 
     public void SeekToChapter(int index) => _player.Command("set", "chapter", index.ToString(CultureInfo.InvariantCulture));
@@ -576,7 +590,7 @@ public sealed partial class PlayerViewModel : ObservableObject
             ? Math.Floor(Volume / step + 1e-6) * step + step
             : Math.Ceiling(Volume / step - 1e-6) * step - step;
         Volume = Math.Clamp(target, 0, VolumeMax);
-        ShowOsd(Loc.F("osd.volume", Volume.ToString("0", CultureInfo.InvariantCulture)));
+        ShowOsd(Loc.F("osd.volume", Volume.ToString("0", CultureInfo.InvariantCulture)), Volume <= 0 ? OsdIcon.Muted : OsdIcon.Volume);
     }
 
     // mpv confirms each "set volume" asynchronously. While the slider is being dragged those confirmations are
@@ -638,14 +652,14 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         _settings.SubtitleScale = Math.Clamp(Math.Round(_settings.SubtitleScale + delta, 2), 0.5, 2.5);
         _player.Command("set", "sub-scale", Inv(_settings.SubtitleScale));
-        ShowOsd(Loc.F("osd.subtitleSize", (_settings.SubtitleScale * 100).ToString("0")));
+        ShowOsd(Loc.F("osd.subtitleSize", (_settings.SubtitleScale * 100).ToString("0")), OsdIcon.Subtitle);
     }
 
     public void StepSubtitlePos(int delta)
     {
         _settings.SubtitlePosition = Math.Clamp(_settings.SubtitlePosition + delta, 50, 105);
         _player.Command("set", "sub-pos", _settings.SubtitlePosition.ToString(CultureInfo.InvariantCulture));
-        ShowOsd(Loc.F("osd.subtitlePos", _settings.SubtitlePosition));
+        ShowOsd(Loc.F("osd.subtitlePos", _settings.SubtitlePosition), OsdIcon.Subtitle);
     }
 
     [RelayCommand] public void ToggleTimeMode() => ShowRemainingTime = !ShowRemainingTime;
@@ -656,7 +670,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         _settings.AlwaysOnTop = !_settings.AlwaysOnTop;
         _settings.Save();
-        ShowOsd(Loc.T(_settings.AlwaysOnTop ? "osd.onTopOn" : "osd.onTopOff"));
+        ShowOsd(Loc.T(_settings.AlwaysOnTop ? "osd.onTopOn" : "osd.onTopOff"), OsdIcon.Pin);
         OnPropertyChanged(nameof(Settings));
     }
 
@@ -674,7 +688,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         LoopMode = mode;
         ApplyLoopMode();
-        ShowOsd(Loc.T(mode switch { "file" => "osd.loopFile", "playlist" => "osd.loopPlaylist", _ => "osd.loopOff" }));
+        ShowOsd(Loc.T(mode switch { "file" => "osd.loopFile", "playlist" => "osd.loopPlaylist", _ => "osd.loopOff" }), OsdIcon.Loop);
     }
 
     void ApplyLoopMode()
@@ -687,7 +701,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     public void AbLoop()
     {
         _player.Command("ab-loop");
-        ShowOsd(Loc.T(_abA == "no" ? "osd.abSetA" : (_abB == "no" ? "osd.abStart" : "osd.abReset")));
+        ShowOsd(Loc.T(_abA == "no" ? "osd.abSetA" : (_abB == "no" ? "osd.abStart" : "osd.abReset")), OsdIcon.Loop);
     }
 
     [RelayCommand]
@@ -702,7 +716,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         AspectRatio = aspect;
         _player.Command("set", "video-aspect-override", aspect == "auto" ? "-1" : aspect);
         if (Letterbox) ApplyImage();
-        ShowOsd(Loc.F("osd.aspect", aspect));
+        ShowOsd(Loc.F("osd.aspect", aspect), OsdIcon.Fit);
     }
 
     [RelayCommand]
@@ -713,7 +727,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         Rotation = degrees;
         _player.Command("set", "video-rotate", degrees.ToString(CultureInfo.InvariantCulture));
         if (Letterbox) ApplyImage(); // bars are drawn before rotation, so sideways video goes without
-        ShowOsd(Loc.F("osd.rotate", degrees));
+        ShowOsd(Loc.F("osd.rotate", degrees), OsdIcon.Fit);
     }
 
     [RelayCommand]
@@ -828,6 +842,8 @@ public sealed partial class PlayerViewModel : ObservableObject
         OnPropertyChanged(nameof(HasMoreRecents));
         OnPropertyChanged(nameof(TotalWatchTimeText));
         OnPropertyChanged(nameof(TotalRecentCount));
+        OnPropertyChanged(nameof(TotalRecentText));
+        App.ApplyTheme(_settings, Hero?.Thumbnail);
     }
 
     // save-position-on-quit only fires on quit; switching files must save explicitly.
@@ -865,14 +881,14 @@ public sealed partial class PlayerViewModel : ObservableObject
     void ToggleMute()
     {
         SetMuted(!IsMuted);
-        ShowOsd(Loc.T(IsMuted ? "osd.muted" : "osd.unmuted"));
+        ShowOsd(Loc.T(IsMuted ? "osd.muted" : "osd.unmuted"), IsMuted ? OsdIcon.Muted : OsdIcon.Volume);
     }
 
     [RelayCommand] void SeekBack() => SeekRelative(-_settings.SeekStepSeconds);
     [RelayCommand] void SeekForward() => SeekRelative(_settings.SeekStepSeconds);
     [RelayCommand] void FrameStep() => _player.Command("frame-step");
     [RelayCommand] void FrameBackStep() => _player.Command("frame-back-step");
-    [RelayCommand] void Screenshot() => _player.Command("screenshot", "video");
+    [RelayCommand] void Screenshot() { _player.Command("screenshot", "video"); ShowOsd(Loc.T("osd.screenshot"), OsdIcon.Camera); }
     int CurrentPlaylistIndex => Playlist.ToList().FindIndex(e => e.Current);
 
     /// <summary>On the last file mpv would do nothing; say so instead of a button that seems dead.</summary>
@@ -882,7 +898,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         var current = CurrentPlaylistIndex;
         if (current >= 0 && current == Playlist.Count - 1 && LoopMode != "playlist")
         {
-            ShowOsd(Loc.T("osd.playlistEnd"));
+            ShowOsd(Loc.T("osd.playlistEnd"), OsdIcon.List);
             return;
         }
         SaveResumePoint();
@@ -896,7 +912,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (CurrentPlaylistIndex == 0 && LoopMode != "playlist")
         {
             SeekTo(0);
-            ShowOsd(Loc.T("osd.playlistStart"));
+            ShowOsd(Loc.T("osd.playlistStart"), OsdIcon.List);
             return;
         }
         SaveResumePoint();
@@ -918,6 +934,13 @@ public sealed partial class PlayerViewModel : ObservableObject
         _ = SearchSubtitlesAsync();
     }
 
+    void NotifySubtitleState()
+    {
+        OnPropertyChanged(nameof(HasSubtitleResults));
+        OnPropertyChanged(nameof(ShowSubtitleEmptyInitial));
+        OnPropertyChanged(nameof(ShowSubtitleNotFound));
+    }
+
     [RelayCommand]
     public void CloseSubtitleSearch() => IsSubtitleSearchOpen = false;
 
@@ -926,22 +949,25 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(SubtitleQuery)) return;
         IsSubtitleSearching = true;
-        SubtitleSearchStatus = "Altyazılar aranıyor…";
+        HasSearchedSubtitles = true;
+        SubtitleSearchStatus = Loc.T("subs.searching");
         SubtitleResults.Clear();
+        NotifySubtitleState();
 
         try
         {
             var results = await SubtitleService.SearchAsync(SubtitleQuery, SubtitleLang);
             foreach (var r in results) SubtitleResults.Add(r);
-            SubtitleSearchStatus = SubtitleResults.Count > 0 ? $"{SubtitleResults.Count} altyazı bulundu" : "Altyazı bulunamadı.";
+            SubtitleSearchStatus = SubtitleResults.Count > 0 ? Loc.F("subs.found", SubtitleResults.Count) : Loc.T("subs.notFound");
         }
         catch (Exception ex)
         {
-            SubtitleSearchStatus = $"Hata: {ex.Message}";
+            SubtitleSearchStatus = Loc.F("subs.error", ex.Message);
         }
         finally
         {
             IsSubtitleSearching = false;
+            NotifySubtitleState();
         }
     }
 
@@ -949,7 +975,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     public async Task DownloadSubtitleAsync(SubtitleItem item)
     {
         if (item is null) return;
-        SubtitleSearchStatus = "İndiriliyor…";
+        SubtitleSearchStatus = Loc.T("subs.downloading");
         try
         {
             var subsDir = Path.Combine(AppSettings.ConfigDir, "subs");
@@ -957,17 +983,17 @@ public sealed partial class PlayerViewModel : ObservableObject
             if (!string.IsNullOrEmpty(path))
             {
                 _player.Command("sub-add", path, "select");
-                ShowOsd($"Altyazı uygulandı: {item.Language}");
+                ShowOsd(Loc.F("osd.subtitleApplied", item.Language), OsdIcon.Subtitle);
                 IsSubtitleSearchOpen = false;
             }
             else
             {
-                SubtitleSearchStatus = "İndirilemedi.";
+                SubtitleSearchStatus = Loc.T("subs.downloadFailed");
             }
         }
         catch (Exception ex)
         {
-            SubtitleSearchStatus = $"Hata: {ex.Message}";
+            SubtitleSearchStatus = Loc.F("subs.error", ex.Message);
         }
     }
 
@@ -1000,7 +1026,7 @@ public sealed partial class PlayerViewModel : ObservableObject
                     IsSplitCompare = false;
                 }
                 break;
-            case "media-title": Title = value as string ?? ""; OnPropertyChanged(nameof(FileChip)); NotifyStats(); break;
+            case "media-title": Title = value as string ?? ""; OnPropertyChanged(nameof(FileChip)); OnPropertyChanged(nameof(ShowFileChip)); NotifyStats(); break;
             case "path":
                 _path = value as string;
                 _dw = _dh = 0;
@@ -1008,6 +1034,7 @@ public sealed partial class PlayerViewModel : ObservableObject
                 ClearThumbCache();
                 _thumbnailer.SetFile(_path);
                 OnPropertyChanged(nameof(FileChip));
+                OnPropertyChanged(nameof(ShowFileChip));
                 NotifyStats();
                 break;
             case "track-list": Tracks = value is string t ? Track.ParseList(t) : []; break;
