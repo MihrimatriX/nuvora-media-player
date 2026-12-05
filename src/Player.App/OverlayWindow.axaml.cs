@@ -25,7 +25,8 @@ public partial class OverlayWindow : Window
 
     readonly PlayerViewModel _vm = null!;
     readonly DispatcherTimer _hideTimer = new() { Interval = TimeSpan.FromSeconds(2) };
-    readonly DispatcherTimer _osdTimer = new() { Interval = TimeSpan.FromSeconds(1.8) };
+    readonly DispatcherTimer _osdTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
+    readonly DispatcherTimer _osdHideTimer = new() { Interval = TimeSpan.FromMilliseconds(240) };
     readonly WheelSteps _videoWheel = new(), _volumeWheel = new();
     int _lastHoverBucket = -1;
     Point _lastPointer;
@@ -65,9 +66,10 @@ public partial class OverlayWindow : Window
             {
                 HoverThumb.Source = bmp;
                 HoverThumb.IsVisible = true;
+                HoverSkeleton.Classes.Set("loading", false);
             }
         });
-        vm.OsdRequested += msg => Dispatcher.UIThread.Post(() => ShowOsd(msg));
+        vm.OsdRequested += msg => { var icon = vm.LastOsdIcon; Dispatcher.UIThread.Post(() => ShowOsd(msg, icon)); };
 
         Root.SizeChanged += (_, _) => UpdateSplitVisual();
         SplitTrack.PointerPressed += OnSplitPressed;
@@ -104,26 +106,39 @@ public partial class OverlayWindow : Window
         _osdTimer.Tick += (_, _) =>
         {
             _osdTimer.Stop();
+            OsdPill.Opacity = 0;
+            _osdHideTimer.Start();
+        };
+        _osdHideTimer.Tick += (_, _) =>
+        {
+            _osdHideTimer.Stop();
             OsdPill.IsVisible = false;
         };
+        AddHandler(DragDrop.DragEnterEvent, OnDragEnter);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDrop);
         AddHandler(KeyDownEvent, (_, e) => HandleKey(e), RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => HandleKeyUp(e), RoutingStrategies.Tunnel);
 
         // While the seek bar is held, the view drives the position instead of mpv.
-        SeekBar.AddHandler(PointerPressedEvent, (_, _) => _vm.IsScrubbing = true, RoutingStrategies.Tunnel, true);
-        SeekBar.AddHandler(PointerReleasedEvent, (_, _) => _vm.IsScrubbing = false, RoutingStrategies.Tunnel, true);
+        SeekBar.AddHandler(PointerPressedEvent, (_, _) => SetScrubbing(true), RoutingStrategies.Tunnel, true);
+        SeekBar.AddHandler(PointerReleasedEvent, (_, _) => SetScrubbing(false), RoutingStrategies.Tunnel, true);
         // A press that ends without a release on the bar (Alt+Tab, a popup taking the mouse) must not leave the bar
         // frozen: while scrubbing, mpv's position updates are ignored.
-        Deactivated += (_, _) => _vm.IsScrubbing = false;
-        AddHandler(PointerReleasedEvent, (_, _) => _vm.IsScrubbing = false, RoutingStrategies.Tunnel, true);
+        Deactivated += (_, _) => { SetScrubbing(false); SetDragOver(false); };
+        AddHandler(PointerReleasedEvent, (_, _) => SetScrubbing(false), RoutingStrategies.Tunnel, true);
         SeekHost.SizeChanged += (_, _) => UpdateSeekDecor();
         SeekHost.PointerMoved += (s, e) =>
         {
-            if (_vm.IsScrubbing && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) _vm.IsScrubbing = false;
+            if (_vm.IsScrubbing && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) SetScrubbing(false);
             OnSeekHover(s, e);
         };
-        SeekHost.PointerExited += (_, _) => HoverLine.IsVisible = HoverBubble.IsVisible = HoverTrack.IsVisible = false;
+        SeekHost.PointerExited += (_, _) =>
+        {
+            HoverLine.IsVisible = HoverBubble.IsVisible = HoverTrack.IsVisible = false;
+            HoverSkeleton.Classes.Set("loading", false);
+        };
         UpdateStepLabels();
 
         Closing += (_, e) =>
@@ -473,9 +488,9 @@ public partial class OverlayWindow : Window
         if (duration <= 0) return;
         foreach (var chapter in _vm.Chapters.Where(c => c.Time > 0))
         {
-            var tick = new Rectangle { Width = 3, Height = 6, Fill = TickBrush };
+            var tick = new Rectangle { Width = 2.5, Height = 4, Fill = TickBrush };
             Canvas.SetLeft(tick, chapter.Time / duration * width);
-            Canvas.SetTop(tick, 9);
+            Canvas.SetTop(tick, 10);
             Ticks.Children.Add(tick);
         }
     }
@@ -486,6 +501,7 @@ public partial class OverlayWindow : Window
         if (!_vm.Settings.SmartSeek || _vm.Duration <= 0 || width <= 0)
         {
             HoverLine.IsVisible = HoverBubble.IsVisible = HoverTrack.IsVisible = false;
+            HoverSkeleton.Classes.Set("loading", false);
             return;
         }
         var x = Math.Clamp(e.GetPosition(SeekHost).X, 0, width);
@@ -496,6 +512,7 @@ public partial class OverlayWindow : Window
         _lastHoverBucket = bucket;
         HoverThumb.Source = bmp;
         HoverThumb.IsVisible = bmp != null;
+        HoverSkeleton.Classes.Set("loading", bmp is null);
 
         HoverText.Text = PlayerViewModel.Format(time);
         var delta = time - _vm.Position;
@@ -510,18 +527,52 @@ public partial class OverlayWindow : Window
 
         HoverBubble.Measure(Size.Infinity);
         var bubbleW = HoverBubble.DesiredSize.Width;
+        var bubbleH = HoverBubble.DesiredSize.Height;
         Canvas.SetLeft(HoverBubble, Math.Clamp(x - bubbleW / 2, 4, Math.Max(4, width - bubbleW - 4)));
+        Canvas.SetTop(HoverBubble, -bubbleH - 38);
+    }
+
+    void SetScrubbing(bool active)
+    {
+        _vm.IsScrubbing = active;
+        SeekHost.Classes.Set("scrubbing", active);
     }
 
     void UpdateStepLabels() => BackStepText.Text = FwdStepText.Text = _vm.Settings.SeekStepSeconds.ToString(CultureInfo.InvariantCulture);
 
-    void ShowOsd(string text)
+    void ShowOsd(string text, OsdIcon icon = OsdIcon.Info)
     {
+        var wasHidden = !OsdPill.IsVisible || OsdPill.Opacity < 0.05;
         OsdText.Text = text;
+        if (ResolveOsdGeometry(icon) is { } geo) OsdIconPath.Data = geo;
+        _osdHideTimer.Stop();
         OsdPill.IsVisible = true;
         OsdPill.Opacity = 1;
+        if (wasHidden) Motion.Play(OsdPill, "Down");
         _osdTimer.Stop(); // restart: a held key keeps the pill up
         _osdTimer.Start();
+    }
+
+    static Geometry? ResolveOsdGeometry(OsdIcon icon)
+    {
+        var key = icon switch
+        {
+            OsdIcon.Volume => "IcoSpeaker",
+            OsdIcon.Muted => "IcoMuteX",
+            OsdIcon.SeekBack => "IcoBack",
+            OsdIcon.SeekFwd => "IcoFwd",
+            OsdIcon.Speed => "IcoSpeed",
+            OsdIcon.Subtitle => "IcoSubs",
+            OsdIcon.Loop => "IcoRepeat",
+            OsdIcon.Camera => "IcoCamera",
+            OsdIcon.Sparkle => "IcoSparkle",
+            OsdIcon.List => "IcoList",
+            OsdIcon.Fit => "IcoFit",
+            OsdIcon.Pin => "IcoPin",
+            OsdIcon.Check => "IcoCheck",
+            _ => "IcoInfo",
+        };
+        return Application.Current?.TryFindResource(key, out var res) == true ? res as Geometry : null;
     }
 
     // ---------------- window ----------------
@@ -605,11 +656,11 @@ public partial class OverlayWindow : Window
         if (!string.IsNullOrWhiteSpace(initial))
         {
             _vm.Open([initial]);
-            _vm.ShowOsd("Ağ akışı başlatılıyor…");
+            _vm.ShowOsd(Loc.T("osd.streamOpening"), OsdIcon.Info);
         }
         else
         {
-            _vm.ShowOsd("Panoda geçerli bir URL bağlantısı bulunamadı");
+            _vm.ShowOsd(Loc.T("osd.clipboardNoUrl"), OsdIcon.Info);
         }
     }
 
@@ -623,8 +674,29 @@ public partial class OverlayWindow : Window
         foreach (var path in LocalPaths(files)) _vm.AddSubtitle(path);
     }
 
+    void SetDragOver(bool active)
+    {
+        Root.Classes.Set("dragover", active);
+        Start.Classes.Set("dragover", active);
+    }
+
+    void OnDragEnter(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = DragDropEffects.Copy;
+        SetDragOver(true);
+    }
+
+    void OnDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = DragDropEffects.Copy;
+        SetDragOver(true);
+    }
+
+    void OnDragLeave(object? sender, DragEventArgs e) => SetDragOver(false);
+
     void OnDrop(object? sender, DragEventArgs e)
     {
+        SetDragOver(false);
         var paths = LocalPaths(e.DataTransfer.TryGetFiles() ?? []);
         if (paths.Count == 1 && !_vm.IsIdle && FileAssociation.SubtitleExtensions.Contains(System.IO.Path.GetExtension(paths[0]).ToLowerInvariant()))
             _vm.AddSubtitle(paths[0]);

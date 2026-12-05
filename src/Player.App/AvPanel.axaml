@@ -27,9 +27,8 @@
     </DataTemplate>
   </UserControl.Resources>
 
-  <Border Name="Sheet" Classes.audio="{Binding IsAudioTab}" HorizontalAlignment="Right" Margin="16"
-          Padding="16,14,16,16" CornerRadius="20" Background="#EB0E1016" BorderBrush="{DynamicResource Line2}" BorderThickness="1"
-          BoxShadow="0 20 50 0 #66000000">
+  <Border Name="Sheet" Classes="glass" Classes.audio="{Binding IsAudioTab}" HorizontalAlignment="Right" Margin="16"
+          Padding="16,14,16,16">
     <DockPanel>
       <!-- Header -->
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">

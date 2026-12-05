@@ -17,6 +17,7 @@ public sealed class AppSettings
     // Genel
     public string Language { get; set; } = "auto"; // "auto" (Windows display language) | "tr" | "en"
     public string Accent { get; set; } = "#6D5AE6";
+    public bool DynamicAccent { get; set; }
     public bool AlwaysOnTop { get; set; }
     public bool CheckUpdates { get; set; } = true;
     public bool SmartSeek { get; set; } = true;
@@ -217,8 +218,17 @@ public sealed class RecentItem
         if (!File.Exists(Thumb)) return null;
         try
         {
-            using var ms = new MemoryStream(File.ReadAllBytes(Thumb));
-            return new Bitmap(ms);
+            var bytes = File.ReadAllBytes(Thumb);
+            try
+            {
+                using var ms = new MemoryStream(bytes);
+                return WriteableBitmap.Decode(ms);
+            }
+            catch
+            {
+                using var ms = new MemoryStream(bytes);
+                return new Bitmap(ms);
+            }
         }
         catch { return null; }
     }

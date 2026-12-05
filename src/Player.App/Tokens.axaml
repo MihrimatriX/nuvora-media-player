@@ -37,6 +37,81 @@
   <SolidColorBrush x:Key="Fill6" Color="#1AFFFFFF" />
   <SolidColorBrush x:Key="Fill8" Color="#29FFFFFF" />
 
+  <!-- Glass surfaces over video. The overlay is a separate transparent window above a native video surface, so the
+       OS cannot blur the video behind a single panel; depth comes from a vertical tint, a lit top edge and shadow. -->
+  <SolidColorBrush x:Key="GlassCard" Color="#730E1016" />     <!-- start screen cards, 45 % -->
+  <SolidColorBrush x:Key="GlassSoft" Color="#4D0E1016" />     <!-- banners, 30 % -->
+  <SolidColorBrush x:Key="GlassPill" Color="#D90E1016" />     <!-- badges and pills over video, 85 % -->
+  <SolidColorBrush x:Key="GlassStrong" Color="#EB0E1016" />   <!-- bubbles, 92 % -->
+  <LinearGradientBrush x:Key="GlassSheet" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#F0161924" Offset="0" />
+    <GradientStop Color="#EB0E1016" Offset="0.35" />
+    <GradientStop Color="#F00B0D12" Offset="1" />
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="GlassBar" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#E0171A25" Offset="0" />
+    <GradientStop Color="#D90E1016" Offset="1" />
+  </LinearGradientBrush>
+  <!-- Edge: light from above, fading toward the bottom. -->
+  <LinearGradientBrush x:Key="GlassEdge" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#2EFFFFFF" Offset="0" />
+    <GradientStop Color="#12FFFFFF" Offset="0.4" />
+    <GradientStop Color="#0AFFFFFF" Offset="1" />
+  </LinearGradientBrush>
+
+  <!-- Text over imagery and gradients (not on Sheet). -->
+  <SolidColorBrush x:Key="FgOnImage" Color="#D2D7DE" />
+  <SolidColorBrush x:Key="FgMutedOnImage" Color="#B8BFC9" />
+
+  <!-- Status colours (start screen system cards, format tags, errors) and their tints. -->
+  <SolidColorBrush x:Key="Info" Color="#06B6D4" />
+  <SolidColorBrush x:Key="InfoTint" Color="#1A06B6D4" />
+  <SolidColorBrush x:Key="Success" Color="#10B981" />
+  <SolidColorBrush x:Key="SuccessTint" Color="#1A10B981" />
+  <SolidColorBrush x:Key="Warning" Color="#F59E0B" />
+  <SolidColorBrush x:Key="WarningTint" Color="#1AF59E0B" />
+  <SolidColorBrush x:Key="DangerTint" Color="#24FF8A80" />
+  <SolidColorBrush x:Key="DangerEdge" Color="#59FF8A80" />
+  <SolidColorBrush x:Key="Skeleton" Color="#1FFFFFFF" />
+
+  <!-- Backdrops, seek tracks and thumbnail surfaces. -->
+  <SolidColorBrush x:Key="ModalBackdrop" Color="#9905060A" />
+  <SolidColorBrush x:Key="DropBackdrop" Color="#B30B0C12" />
+  <SolidColorBrush x:Key="ThumbBg" Color="#181B24" />
+  <SolidColorBrush x:Key="SeekRail" Color="#24FFFFFF" />
+  <SolidColorBrush x:Key="SeekBuffer" Color="#3DFFFFFF" />
+  <SolidColorBrush x:Key="SeekHover" Color="#29FFFFFF" />
+  <SolidColorBrush x:Key="BadgeGlass" Color="#24FFFFFF" />
+  <SolidColorBrush x:Key="DashStroke" Color="#33FFFFFF" />
+
+  <!-- Adaptive ambient brushes (replaced at runtime by App.SetAmbient from the hero thumbnail). -->
+  <LinearGradientBrush x:Key="AmbientBg" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#090B16" Offset="0" />
+    <GradientStop Color="#171930" Offset="0.38" />
+    <GradientStop Color="#352536" Offset="0.62" />
+    <GradientStop Color="#523A33" Offset="0.8" />
+    <GradientStop Color="#1E1A2A" Offset="1" />
+  </LinearGradientBrush>
+  <RadialGradientBrush x:Key="AmbientGlow" Center="70%,62%" GradientOrigin="70%,62%" RadiusX="42%" RadiusY="52%">
+    <GradientStop Color="#4DB98F66" Offset="0" />
+    <GradientStop Color="#00B98F66" Offset="1" />
+  </RadialGradientBrush>
+  <LinearGradientBrush x:Key="HeroFallbackBg" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#151B33" Offset="0" />
+    <GradientStop Color="#3B3D6B" Offset="0.45" />
+    <GradientStop Color="#9A6A86" Offset="0.72" />
+    <GradientStop Color="#2E2A4A" Offset="1" />
+  </LinearGradientBrush>
+
+  <!-- Radius scale: 6 tag · 8 small control · 12 control/tile · 16 card · 20 sheet · 24 hero. -->
+  <CornerRadius x:Key="RadiusXs">6</CornerRadius>
+  <CornerRadius x:Key="RadiusSm">8</CornerRadius>
+  <CornerRadius x:Key="RadiusMd">12</CornerRadius>
+  <CornerRadius x:Key="RadiusLg">16</CornerRadius>
+  <CornerRadius x:Key="RadiusXl">20</CornerRadius>
+  <CornerRadius x:Key="Radius2Xl">24</CornerRadius>
+  <CornerRadius x:Key="RadiusFull">999</CornerRadius>
+
   <!-- Menu & Flyout Theme Resources for FluentTheme overrides -->
   <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#F214171F" />
   <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#24FFFFFF" />
@@ -87,6 +162,12 @@
   <StreamGeometry x:Key="IcoUp">M6 15l6-6 6 6</StreamGeometry>
   <StreamGeometry x:Key="IcoSparkle">M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9z M18 14l0.9 2.1L21 17l-2.1 0.9L18 20l-0.9-2.1L15 17l2.1-0.9z</StreamGeometry>
   <StreamGeometry x:Key="IcoLogo">M11 6L16 15H6Z</StreamGeometry>
+  <StreamGeometry x:Key="IcoAlert">M12 3L2.6 19.2a1.2 1.2 0 0 0 1.04 1.8h16.72a1.2 1.2 0 0 0 1.04-1.8L12 3z M12 9.5v4.5 M12 17.2h0.01</StreamGeometry>
+  <StreamGeometry x:Key="IcoFilm">M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M8 4v16 M16 4v16 M4 9h4 M4 15h4 M16 9h4 M16 15h4 M8 12h8</StreamGeometry>
+  <StreamGeometry x:Key="IcoSpeed">M4.5 16.5a8.5 8.5 0 1 1 15 0 M12 13l4-4 M11 13a1 1 0 1 0 2 0a1 1 0 1 0-2 0</StreamGeometry>
+  <StreamGeometry x:Key="IcoSearch">M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-3.8-3.8</StreamGeometry>
+  <StreamGeometry x:Key="IcoPin">M9 4h6l-1 5l3 3v2H7v-2l3-3z M12 14v6</StreamGeometry>
+  <StreamGeometry x:Key="IcoCheck">M5 12.5l4.5 4.5L19 7.5</StreamGeometry>
 
   <!-- Toggle switch: 40x24 track, accent when on, knob slides in 160 ms. -->
   <ControlTheme x:Key="Switch" TargetType="ToggleButton">
@@ -97,11 +178,16 @@
       <ControlTemplate>
         <Border Name="track" Width="40" Height="24" CornerRadius="12" Padding="3" Background="{TemplateBinding Background}"
                 BorderBrush="{DynamicResource FocusRing}" BorderThickness="0">
+          <Border.Transitions>
+            <Transitions>
+              <BrushTransition Property="Background" Duration="0:0:0.18" />
+            </Transitions>
+          </Border.Transitions>
           <Border Name="knob" Width="18" Height="18" CornerRadius="9" Background="White" HorizontalAlignment="Left"
                   BoxShadow="0 1 3 0 #4D000000" RenderTransform="translateX(0px)">
             <Border.Transitions>
               <Transitions>
-                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
               </Transitions>
             </Border.Transitions>
           </Border>
@@ -135,7 +221,7 @@
            height (transparent hit area); MinHeight is the visible fill thickness. -->
       <ControlTemplate>
         <Panel Background="Transparent">
-          <Border Height="{TemplateBinding MinHeight}" VerticalAlignment="Center" CornerRadius="3" Background="{TemplateBinding Background}" />
+          <Border Height="{TemplateBinding MinHeight}" VerticalAlignment="Center" CornerRadius="2" Background="{TemplateBinding Background}" />
         </Panel>
       </ControlTemplate>
     </Setter>
@@ -161,7 +247,7 @@
     </Setter>
   </ControlTheme>
 
-  <!-- Thin slider: 4 px rail, accent fill, 12 px white knob. Classes: seek (6 px, halo), volume (white fill).
+  <!-- Thin slider: 4 px rail, accent fill, 12 px white knob. Classes: seek (4 px -> expands on hover, halo), volume (white fill).
        The Track keeps the knob inside its bounds, so the knob's centre runs from 6 px to width-6 px. The rail is inset
        by that much and the fill reaches the knob's centre: full at maximum even where the knob is hidden (volume). -->
   <ControlTheme x:Key="{x:Type Slider}" TargetType="Slider">
@@ -172,7 +258,7 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Grid Background="Transparent">
-          <Border Name="rail" Height="4" Margin="6,0" CornerRadius="2" Background="#24FFFFFF" VerticalAlignment="Center" />
+          <Border Name="rail" Height="4" Margin="6,0" CornerRadius="2" Background="{DynamicResource SeekRail}" VerticalAlignment="Center" />
           <Track Name="PART_Track" Orientation="Horizontal"
                  Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
                  Value="{TemplateBinding Value, Mode=TwoWay}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
@@ -203,7 +289,7 @@
     </Style>
     <!-- The seek bar's rail, buffer and hover tracks live in OverlayWindow and span the full width. -->
     <Style Selector="^.seek /template/ RepeatButton">
-      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="MinHeight" Value="4" />
       <Setter Property="Margin" Value="0" />
     </Style>
     <Style Selector="^.seek /template/ Thumb#thumb">
@@ -217,6 +303,11 @@
     </Style>
     <Style Selector="^.volume /template/ Thumb#thumb">
       <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+        </Transitions>
+      </Setter>
     </Style>
     <Style Selector="^.volume:pointerover /template/ Thumb#thumb">
       <Setter Property="Opacity" Value="1" />

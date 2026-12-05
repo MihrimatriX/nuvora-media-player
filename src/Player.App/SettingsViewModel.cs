@@ -244,7 +244,7 @@ public sealed partial class SettingsViewModel(PlayerViewModel player) : Observab
     void Cancel()
     {
         CancelCapture();
-        App.SetAccent(player.Settings.Accent); // undo the live accent preview
+        App.ApplyTheme(player.Settings, player.Hero?.Thumbnail); // undo the live accent preview
         player.SetAudioDelayMs(player.Settings.LipsyncMs);
         player.IsSettingsOpen = false;
     }

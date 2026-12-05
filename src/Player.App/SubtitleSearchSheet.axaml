@@ -4,24 +4,22 @@
              xmlns:core="using:Player.Core"
              x:Class="Player.App.SubtitleSearchSheet"
              x:DataType="app:PlayerViewModel">
-  <Border Width="600" MaxHeight="520" CornerRadius="24" Background="#F210121A"
-          BorderBrush="{DynamicResource Line3}" BorderThickness="1"
-          BoxShadow="0 24 64 0 #99000000" ClipToBounds="True">
+  <Border Classes="glass" Width="620" MaxHeight="540" CornerRadius="{StaticResource Radius2Xl}"
+          BoxShadow="inset 0 1 0 0 #14FFFFFF, 0 24 64 0 #99000000" ClipToBounds="True">
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,20,24,20">
       <!-- Header -->
       <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
         <StackPanel Spacing="3">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Viewbox Classes="i20" VerticalAlignment="Center">
-              <Path Data="{StaticResource IcoSubs}" Stroke="{DynamicResource Accent}" />
+              <Path Data="{StaticResource IcoSubs}" Stroke="{DynamicResource AccentText}" />
             </Viewbox>
-            <TextBlock Text="Çevrimiçi Altyazı Ara" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Fg}" />
+            <TextBlock Text="{app:T subs.title}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Fg}" />
           </StackPanel>
-          <TextBlock Text="OpenSubtitles veritabanından altyazı bulun ve tek tıkla videoya uygulayın."
-                     FontSize="12" Foreground="{DynamicResource Fg3}" />
+          <TextBlock Text="{app:T subs.desc}" FontSize="12" Foreground="{DynamicResource Fg3}" />
         </StackPanel>
         <Button Grid.Column="1" Classes="close" Command="{Binding CloseSubtitleSearchCommand}"
-                ToolTip.Tip="Kapat (Esc)" AutomationProperties.Name="Kapat">
+                ToolTip.Tip="{app:T subs.closeTip}" AutomationProperties.Name="{app:T subs.close}">
           <Viewbox Classes="i16"><Path Data="{StaticResource IcoClose}" /></Viewbox>
         </Button>
       </Grid>
@@ -29,22 +27,23 @@
       <!-- Search bar & Language selector -->
       <StackPanel Grid.Row="1" Spacing="10" Margin="0,0,0,14">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox Classes="field" Text="{Binding SubtitleQuery}" Watermark="Film, dizi veya sürüm adı ara…"
+          <TextBox Classes="field" Text="{Binding SubtitleQuery}" Watermark="{app:T subs.placeholder}"
                    KeyDown="OnQueryKeyDown" />
-          <Button Grid.Column="1" Classes="pill accent" Command="{Binding SearchSubtitlesCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-              <TextBlock Text="Ara" />
+          <Button Grid.Column="1" Classes="pill small accent" Padding="18,0" Command="{Binding SearchSubtitlesCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Viewbox Classes="i14"><Path Data="{StaticResource IcoSearch}" Stroke="{DynamicResource OnAccent}" /></Viewbox>
+              <TextBlock Text="{app:T subs.search}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
         </Grid>
 
         <Grid ColumnDefinitions="Auto,*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="6">
-            <RadioButton Classes="tab" Content="Türkçe (TR)" IsChecked="{Binding SubtitleLang, Converter={x:Static app:SubtitleSearchSheet.IsTur}}"
+            <RadioButton Classes="tab" Padding="12,0" Content="{app:T subs.langTr}" IsChecked="{Binding SubtitleLang, Converter={x:Static app:SubtitleSearchSheet.IsTur}}"
                          Click="OnSetLangTur" />
-            <RadioButton Classes="tab" Content="İngilizce (EN)" IsChecked="{Binding SubtitleLang, Converter={x:Static app:SubtitleSearchSheet.IsEng}}"
+            <RadioButton Classes="tab" Padding="12,0" Content="{app:T subs.langEn}" IsChecked="{Binding SubtitleLang, Converter={x:Static app:SubtitleSearchSheet.IsEng}}"
                          Click="OnSetLangEng" />
-            <RadioButton Classes="tab" Content="Tüm Diller" IsChecked="{Binding SubtitleLang, Converter={x:Static app:SubtitleSearchSheet.IsAll}}"
+            <RadioButton Classes="tab" Padding="12,0" Content="{app:T subs.langAll}" IsChecked="{Binding SubtitleLang, Converter={x:Static app:SubtitleSearchSheet.IsAll}}"
                          Click="OnSetLangAll" />
           </StackPanel>
           <TextBlock Grid.Column="2" Classes="mono" Text="{Binding SubtitleSearchStatus}"
@@ -52,54 +51,112 @@
         </Grid>
       </StackPanel>
 
-      <!-- Subtitles list -->
-      <ScrollViewer Grid.Row="2" MaxHeight="300" Margin="0,0,-8,0" Padding="0,0,8,0">
-        <ItemsControl ItemsSource="{Binding SubtitleResults}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <StackPanel Spacing="8" />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="core:SubtitleItem">
-              <Border Padding="12,10" CornerRadius="14" Background="{DynamicResource Fill2}"
-                      BorderBrush="{DynamicResource Line}" BorderThickness="1">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                  <!-- Lang badge -->
-                  <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentTint}"
-                          BorderBrush="{DynamicResource Accent}" BorderThickness="1" VerticalAlignment="Center">
-                    <TextBlock Classes="mono" Text="{Binding LangBadge}" FontSize="12" FontWeight="Bold"
-                               Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
+      <!-- Body: loading skeleton / illustrated empty / not found / results -->
+      <Panel Grid.Row="2" MinHeight="220">
+        <!-- Shimmering skeleton rows while searching -->
+        <StackPanel Spacing="8" IsVisible="{Binding IsSubtitleSearching}">
+          <Border Padding="12,10" CornerRadius="14" Background="{DynamicResource Fill2}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Width="38" Height="38" CornerRadius="10" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="7">
+                <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Height="12" Width="260" CornerRadius="6" HorizontalAlignment="Left" />
+                <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Height="9" Width="150" CornerRadius="5" HorizontalAlignment="Left" />
+              </StackPanel>
+              <Border Grid.Column="2" Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Width="110" Height="34" CornerRadius="17" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <Border Padding="12,10" CornerRadius="14" Background="{DynamicResource Fill2}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Width="38" Height="38" CornerRadius="10" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="7">
+                <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Height="12" Width="220" CornerRadius="6" HorizontalAlignment="Left" />
+                <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Height="9" Width="180" CornerRadius="5" HorizontalAlignment="Left" />
+              </StackPanel>
+              <Border Grid.Column="2" Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Width="110" Height="34" CornerRadius="17" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+          <Border Padding="12,10" CornerRadius="14" Background="{DynamicResource Fill2}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Width="38" Height="38" CornerRadius="10" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="7">
+                <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Height="12" Width="290" CornerRadius="6" HorizontalAlignment="Left" />
+                <Border Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Height="9" Width="130" CornerRadius="5" HorizontalAlignment="Left" />
+              </StackPanel>
+              <Border Grid.Column="2" Classes="skeleton" Classes.loading="{Binding IsSubtitleSearching}" Width="110" Height="34" CornerRadius="17" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
 
-                  <!-- Info -->
-                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                    <TextBlock Text="{Binding DisplayTitle}" FontSize="13.5" FontWeight="SemiBold"
-                               Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="mono" Text="{Binding StatsText}" FontSize="11" Foreground="{DynamicResource Fg4}" />
-                  </StackPanel>
+        <!-- Illustrated initial state -->
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsVisible="{Binding ShowSubtitleEmptyInitial}">
+          <Panel Width="78" Height="78" HorizontalAlignment="Center">
+            <Ellipse Width="78" Height="78" Fill="{DynamicResource AccentTint}" Opacity="0.6" />
+            <Border Width="50" Height="50" CornerRadius="16" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1">
+              <Viewbox Classes="i22"><Path Data="{StaticResource IcoSearch}" Stroke="{DynamicResource AccentText}" /></Viewbox>
+            </Border>
+          </Panel>
+          <TextBlock Text="{app:T subs.emptyTitle}" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center" />
+          <TextBlock Text="{app:T subs.emptyHint}" FontSize="12.5" Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center" />
+        </StackPanel>
 
-                  <!-- Download button -->
-                  <Button Grid.Column="2" Classes="pill small accent" VerticalAlignment="Center"
-                          Command="{Binding $parent[ItemsControl].((app:PlayerViewModel)DataContext).DownloadSubtitleCommand}"
-                          CommandParameter="{Binding}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                      <TextBlock Text="İndir ve Uygula" FontSize="12" />
+        <!-- Illustrated not-found state -->
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" IsVisible="{Binding ShowSubtitleNotFound}">
+          <Panel Width="78" Height="78" HorizontalAlignment="Center">
+            <Ellipse Width="78" Height="78" Fill="{DynamicResource Fill3}" />
+            <Border Width="50" Height="50" CornerRadius="16" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1">
+              <Viewbox Classes="i22"><Path Data="{StaticResource IcoSubs}" Stroke="{DynamicResource Fg3}" /></Viewbox>
+            </Border>
+          </Panel>
+          <TextBlock Text="{app:T subs.notFoundTitle}" FontSize="14.5" FontWeight="Bold" HorizontalAlignment="Center" />
+          <TextBlock Text="{app:T subs.notFoundHint}" FontSize="12.5" Foreground="{DynamicResource Fg3}"
+                     HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="360" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- Subtitles list -->
+        <ScrollViewer MaxHeight="300" Margin="0,0,-8,0" Padding="0,0,8,0" IsVisible="{Binding HasSubtitleResults}">
+          <ItemsControl ItemsSource="{Binding SubtitleResults}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="core:SubtitleItem">
+                <Border Padding="12,10" CornerRadius="14" Background="{DynamicResource Fill2}"
+                        BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <!-- Lang badge -->
+                    <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentTint}"
+                            BorderBrush="{DynamicResource Accent}" BorderThickness="1" VerticalAlignment="Center">
+                      <TextBlock Classes="mono" Text="{Binding LangBadge}" FontSize="12" FontWeight="Bold"
+                                 Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <!-- Info -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                      <TextBlock Text="{Binding DisplayTitle}" FontSize="13.5" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="mono" Text="{Binding StatsText}" FontSize="11" Foreground="{DynamicResource Fg4}" />
                     </StackPanel>
-                  </Button>
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
+
+                    <!-- Download button -->
+                    <Button Grid.Column="2" Classes="pill small accent" VerticalAlignment="Center" Padding="14,0"
+                            Command="{Binding $parent[ItemsControl].((app:PlayerViewModel)DataContext).DownloadSubtitleCommand}"
+                            CommandParameter="{Binding}">
+                      <TextBlock Text="{app:T subs.downloadApply}" FontSize="12" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
 
       <!-- Footer note -->
-      <Border Grid.Row="3" Margin="0,12,0,0" Padding="12,8" CornerRadius="10" Background="#08FFFFFF">
-        <TextBlock Text="Altyazı dosyası indirildikten sonra anında videoya entegre edilir ve zaman senkronizasyonu korunur."
-                   FontSize="11" Foreground="{DynamicResource Fg4}" TextAlignment="Center" />
+      <Border Grid.Row="3" Margin="0,12,0,0" Padding="12,8" CornerRadius="10" Background="{DynamicResource Fill1}">
+        <TextBlock Text="{app:T subs.footerNote}" FontSize="11" Foreground="{DynamicResource Fg4}" TextAlignment="Center" />
       </Border>
     </Grid>
   </Border>
 </UserControl>
-

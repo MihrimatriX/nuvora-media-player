@@ -26,26 +26,28 @@
     <!-- Row tools show on hover or keyboard selection, so the list stays calm. -->
     <Style Selector="ListBox#List ListBoxItem StackPanel.tools">
       <Setter Property="Opacity" Value="0" />
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions>
+      </Setter>
     </Style>
     <Style Selector="ListBox#List ListBoxItem:pointerover StackPanel.tools, ListBox#List ListBoxItem:selected StackPanel.tools">
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="ListBox#List TextBlock.current">
-      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     </Style>
     <Style Selector="Button.mini">
       <Setter Property="Width" Value="28" />
       <Setter Property="Height" Value="28" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="CornerRadius" Value="{StaticResource RadiusSm}" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource Fg2}" />
     </Style>
   </UserControl.Styles>
 
-  <Border Width="420" HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="16"
-          Padding="16,14,12,12" CornerRadius="20" Background="#EB0E1016" BorderBrush="{DynamicResource Line2}" BorderThickness="1"
-          BoxShadow="0 20 50 0 #66000000">
+  <Border Classes="glass" Width="420" HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="16"
+          Padding="16,14,12,12">
     <DockPanel>
       <!-- Header -->
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,4,0">
@@ -73,11 +75,38 @@
                  Text="{app:T playlist.keysHint}" IsVisible="{Binding HasPlaylist}" />
 
       <Panel>
-      <!-- Empty state -->
-      <StackPanel Margin="0,40,0,0" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding !HasPlaylist}">
-        <Viewbox Classes="i28" Opacity="0.5"><Path Data="{StaticResource IcoList}" /></Viewbox>
-        <TextBlock Text="{app:T playlist.empty}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" />
-        <TextBlock Text="{app:T playlist.emptyHint}" FontSize="12" Foreground="{DynamicResource Fg3}" HorizontalAlignment="Center" />
+      <!-- Illustrated empty state -->
+      <StackPanel VerticalAlignment="Center" Spacing="12" Margin="20,0,20,24" HorizontalAlignment="Center" IsVisible="{Binding !HasPlaylist}">
+        <Panel Width="116" Height="116" HorizontalAlignment="Center">
+          <Ellipse Width="116" Height="116" Fill="{DynamicResource AccentTint}" Opacity="0.55" />
+          <Ellipse Width="84" Height="84" Fill="{DynamicResource Fill2}" Stroke="{DynamicResource Line2}" StrokeThickness="1" />
+          <!-- Stacked queue cards illustration -->
+          <Border Width="52" Height="34" CornerRadius="8" Background="{DynamicResource Fill3}" BorderBrush="{DynamicResource Line2}" BorderThickness="1"
+                  RenderTransform="translate(8px, -10px) rotate(6deg)" />
+          <Border Width="56" Height="38" CornerRadius="9" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource GlassEdge}" BorderThickness="1"
+                  BoxShadow="0 8 20 0 #66000000" RenderTransform="translate(-4px, 4px)">
+            <StackPanel VerticalAlignment="Center" Margin="10,0" Spacing="5">
+              <Border Height="4" Width="28" CornerRadius="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left" />
+              <Border Height="3" Width="36" CornerRadius="1.5" Background="{DynamicResource Fill6}" HorizontalAlignment="Left" />
+              <Border Height="3" Width="22" CornerRadius="1.5" Background="{DynamicResource Fill5}" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+          <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                  Margin="0,0,10,14" BoxShadow="0 6 16 0 #66000000">
+            <Viewbox Width="13" Height="13"><Path Classes="fill" Data="{StaticResource IcoPlay}" Fill="{DynamicResource OnAccent}" /></Viewbox>
+          </Border>
+        </Panel>
+        <StackPanel Spacing="4">
+          <TextBlock Text="{app:T playlist.empty}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
+          <TextBlock Text="{app:T playlist.emptyHint}" FontSize="12.5" Foreground="{DynamicResource Fg3}"
+                     HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="250" />
+        </StackPanel>
+        <Button Classes="pill small accent" HorizontalAlignment="Center" Margin="0,4,0,0" Padding="18,0" Click="OnAdd">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Viewbox Classes="i14"><Path Classes="bold" Data="{StaticResource IcoPlus}" Stroke="{DynamicResource OnAccent}" /></Viewbox>
+            <TextBlock Text="{app:T playlist.addButton}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
       </StackPanel>
 
       <ListBox x:Name="List" Margin="0,12,0,0" ItemsSource="{Binding PlaylistRows}" SelectedIndex="{Binding SelectedPlaylistIndex}"

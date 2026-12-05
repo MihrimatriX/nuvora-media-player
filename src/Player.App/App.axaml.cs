@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
+using Avalonia.Media.Imaging;
 using Microsoft.Extensions.DependencyInjection;
 using Player.Core;
 
@@ -36,7 +37,7 @@ public partial class App : Application
 
             var settings = services.GetRequiredService<AppSettings>();
             var vm = services.GetRequiredService<PlayerViewModel>();
-            SetAccent(settings.Accent);
+            ApplyTheme(settings, vm.Hero?.Thumbnail);
             var window = new MainWindow(vm, desktop.Args ?? []);
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => services.Dispose();
@@ -56,11 +57,28 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>Updates the start-screen ambient backdrop from the hero thumbnail, and optionally tints the app accent
+    /// from the same frame when <see cref="AppSettings.DynamicAccent"/> is enabled.</summary>
+    public static void ApplyTheme(AppSettings settings, Bitmap? heroThumbnail)
+    {
+        var palette = AdaptivePalette.FromBitmap(heroThumbnail);
+        SetAmbient(palette);
+        SetAccent(settings.DynamicAccent && !palette.IsDefault ? palette.AccentHex : settings.Accent);
+    }
+
+    /// <summary>Re-tints the start-screen ambient gradients from an extracted palette.</summary>
+    public static void SetAmbient(AdaptivePalette palette)
+    {
+        if (Current is not { Resources: var r }) return;
+        r["AmbientBg"] = palette.CreateAmbientBackground();
+        r["AmbientGlow"] = palette.CreateAmbientGlow();
+        r["HeroFallbackBg"] = palette.CreateHeroBackdrop();
+    }
+
     /// <summary>Re-tints every accent token. Brushes are looked up dynamically, so open windows update live.</summary>
     public static void SetAccent(string hex)
     {
-        if (!Color.TryParse(hex, out var c)) return;
-        var r = Current!.Resources;
+        if (!Color.TryParse(hex, out var c) || Current is not { Resources: var r }) return;
         r["Accent"] = new SolidColorBrush(c);
         r["AccentTint"] = new SolidColorBrush(c, 0.18);
         r["AccentChip"] = new SolidColorBrush(c, 0.24);

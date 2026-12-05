@@ -40,7 +40,7 @@ public partial class SettingsView : UserControl
             Avalonia.Automation.AutomationProperties.SetName(swatch, Loc.T(SettingsViewModel.AccentNames[i]));
             swatch.Click += (_, _) =>
             {
-                Vm.Set(s => s.Accent = hex);
+                Vm.Set(s => { s.Accent = hex; s.DynamicAccent = false; });
                 App.SetAccent(hex); // live preview; "Vazgeç" restores
                 BuildSwatches();
             };
@@ -53,6 +53,7 @@ public partial class SettingsView : UserControl
         if (_vm is null) return;
         _vm.Reload();
         BuildSwatches();
+        Motion.Play(DialogCard, "Scale");
     }
 
     public bool HandleKey(KeyEventArgs e)
@@ -69,6 +70,8 @@ public partial class SettingsView : UserControl
 
     void OnBackdrop(object? sender, PointerPressedEventArgs e) => Cancel();
 
+    void OnDynamicAccent(object? sender, RoutedEventArgs e) => App.ApplyTheme(Vm.Draft, Vm.Player.Hero?.Thumbnail);
+
     void OnLanguage(object? sender, RoutedEventArgs e) => Menus.Show((Control)sender!,
         new[] { "auto", "tr", "en" }.Select(lang => Menus.Item(Loc.T($"lang.{lang}"), lang == Vm.Draft.Language, () => Vm.Set(d => d.Language = lang))));
 
@@ -77,7 +80,7 @@ public partial class SettingsView : UserControl
             string.Equals(hex, Vm.Draft.Accent, StringComparison.OrdinalIgnoreCase),
             () =>
             {
-                Vm.Set(d => d.Accent = hex);
+                Vm.Set(d => { d.Accent = hex; d.DynamicAccent = false; });
                 App.SetAccent(hex);
                 BuildSwatches();
             })));
