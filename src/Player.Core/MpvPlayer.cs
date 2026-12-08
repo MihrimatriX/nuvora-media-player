@@ -18,6 +18,7 @@ public sealed class MpvPlayer : IPlayerService
 
     static readonly Dictionary<string, string> Defaults = new()
     {
+        ["config"] = "no",
         ["vo"] = "gpu-next",
         ["gpu-api"] = "d3d11",
         ["hwdec"] = "auto-safe",

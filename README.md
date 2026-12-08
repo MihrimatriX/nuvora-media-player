@@ -31,9 +31,10 @@ Her PR ve `main` push'unda GitHub Actions (`.github/workflows/ci.yml`) Windows't
 `v*` etiketi (ör. `git tag v0.3.1 && git push origin v0.3.1`) veya GitHub Actions'tan **Release → Run workflow**
 (`publish` işaretli) `.github/workflows/release.yml`'i tetikler:
 
-- **Kurulum:** Velopack `NuvoraPlayer-win-Setup.exe` (yönetici izni istemez, `%LocalAppData%\NuvoraPlayer`'a kurar)
-  ve tam + delta `.nupkg` paketleri. Kurulu sürüm açılışta GitHub Releases'i denetler (Ayarlar → Genel →
-  "Güncellemeleri denetle"), yeni sürümü arka planda indirir ve oynatıcı kapanınca sessizce uygular.
+- **Kurulum:** `NuvoraPlayer-win-Setup.exe` (yönetici izni istemez, varsayılan olarak `C:\Apps\NuvoraPlayer`
+  klasörüne kurar ve kurulum sırasında klasör seçimine izin verir) ve Velopack tam + delta `.nupkg` paketleri.
+  Kurulu sürüm açılışta GitHub Releases'i denetler (Ayarlar → Genel → "Güncellemeleri denetle"), yeni sürümü
+  arka planda indirir ve oynatıcı kapanınca sessizce uygular.
   Kurulum ve her güncelleme, oynatıcıyı "Birlikte aç" menüsüne ve Ayarlar → Varsayılan uygulamalar'a kaydeder;
   varsayılan yapmayı Windows yalnızca kullanıcıya bırakır. Kaldırma bu kayıtları siler.
 - **Portable:** `NuvoraPlayer-<sürüm>-win-x64-portable.zip`, `portable` klasörüyle gelir; otomatik güncelleme yapmaz.
@@ -43,8 +44,7 @@ Her PR ve `main` push'unda GitHub Actions (`.github/workflows/ci.yml`) Windows't
 **Tek örnek:** Oynatıcı açıkken başka bir dosyayı açmak (Explorer, "Birlikte aç") yeni pencere açmaz; dosya
 çalışan oynatıcıya iletilir ve pencere öne gelir.
 
-**Portable mod:** exe'nin yanında `portable` klasörü varsa ayarlar ve kaldığın yer bilgileri oraya,
-yoksa `%AppData%\Nuvora Player` altına yazılır.
+**Kendi klasöründe çalışma verileri:** Ayarlar, kaldığın yer bilgileri (`watch_later`), önbellekler (`shader-cache`, `icc-cache`, `thumbs`), altyazılar (`subs`) ve günlükler (`logs`) uygulamanın kendi klasöründe tutulur: exe'nin yanında `portable` varsa `portable\`, kurulu sürümde güncellemeden etkilenmemesi için kurulum kökündeki `data\` (varsayılan `C:\Apps\NuvoraPlayer\data`), diğer durumlarda exe'nin yanındaki `data\` kullanılır (klasör salt-okunursa `%AppData%\Nuvora Player`'a düşer). Eski sürümden yükseltmede `%AppData%\Nuvora Player` verileri otomatik taşınır.
 
 ## Kısayollar
 

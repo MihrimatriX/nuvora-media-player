@@ -151,6 +151,41 @@ jobs:
             @iconArgs --noPortable -o Releases
           if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
 
+      - name: Wrap Setup.exe (default install path C:\Apps\NuvoraPlayer)
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue)?.Source
+          if (-not $iscc) {
+            foreach ($candidate in @(
+              'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+              'C:\Program Files\Inno Setup 6\ISCC.exe'
+            )) {
+              if (Test-Path $candidate) { $iscc = $candidate; break }
+            }
+          }
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed" }
+            $iscc = (Get-Command iscc -ErrorAction SilentlyContinue)?.Source
+            if (-not $iscc) { $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+
+          $numericVersion = ($env:VERSION -split '-')[0] + '.0'
+          New-Item -ItemType Directory velopack-setup -Force | Out-Null
+          Move-Item Releases/NuvoraPlayer-win-Setup.exe velopack-setup/VelopackSetup.exe -Force
+          $icon = (Resolve-Path 'src/Player.App/Assets/app.ico').Path
+          & $iscc `
+            "/DAppVersion=$env:VERSION" `
+            "/DAppNumericVersion=$numericVersion" `
+            "/DVelopackSetup=$((Resolve-Path 'velopack-setup/VelopackSetup.exe').Path)" `
+            "/DOutputDir=$((Resolve-Path 'Releases').Path)" `
+            "/DAppIcon=$icon" `
+            scripts/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          if (-not (Test-Path Releases/NuvoraPlayer-win-Setup.exe)) { throw "Wrapped NuvoraPlayer-win-Setup.exe missing" }
+
       - name: Upload to GitHub release
         if: steps.version.outputs.publish == 'true'
         env:

@@ -90,10 +90,14 @@ public sealed class AppSettings
 
     public List<RecentItem> Recent { get; set; } = [];
 
-    /// <summary>"portable" folder next to the exe if it exists, otherwise %AppData%\Nuvora Player.</summary>
+    /// <summary>Working data folder inside the app's own directory: <c>&lt;exe&gt;\portable</c> if present,
+    /// <c>&lt;install-root&gt;\data</c> for Velopack installs (sibling of <c>current\</c> so updates preserve it),
+    /// otherwise <c>&lt;exe&gt;\data</c>. Falls back to <c>%AppData%\Nuvora Player</c> only if the app directory is
+    /// not writable.</summary>
     public static string ConfigDir { get; } = ResolveConfigDir();
 
-    static string FilePath => Path.Combine(ConfigDir, "settings.json");
+    const string SettingsFileName = "settings.json";
+    static string FilePath => Path.Combine(ConfigDir, SettingsFileName);
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     static string BackupPath => FilePath + ".bak";
@@ -174,12 +178,110 @@ public sealed class AppSettings
 
     static string ResolveConfigDir()
     {
-        var portable = Path.Combine(AppContext.BaseDirectory, "portable");
-        var dir = Directory.Exists(portable)
-            ? portable
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nuvora Player");
-        Directory.CreateDirectory(dir);
-        return dir;
+        var legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nuvora Player");
+        var isApp = string.Equals(
+            System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name,
+            "NuvoraPlayer",
+            StringComparison.OrdinalIgnoreCase);
+        return ResolveConfigDir(AppContext.BaseDirectory, legacy, allowMigration: isApp);
+    }
+
+    /// <summary>Resolves the working data directory for <paramref name="baseDir"/>, falling back to
+    /// <paramref name="legacyDir"/> only if the app directory is not writable. Exposed for unit tests.</summary>
+    public static string ResolveConfigDir(string baseDir, string legacyDir, bool allowMigration = false)
+    {
+        var trimmedBase = Path.TrimEndingDirectorySeparator(Path.GetFullPath(baseDir));
+        var portable = Path.Combine(trimmedBase, "portable");
+        if (Directory.Exists(portable)) return portable;
+
+        // Velopack installs binaries in <root>\current\ and replaces current\ on every update; keeping data\ as a
+        // sibling of current\ (beside Update.exe) stays inside the install folder and survives updates.
+        var parent = Directory.GetParent(trimmedBase)?.FullName;
+        var isVelopack = parent is not null && File.Exists(Path.Combine(parent, "Update.exe"));
+        var preferred = isVelopack ? Path.Combine(parent!, "data") : Path.Combine(trimmedBase, "data");
+
+        if (TryEnsureWritable(preferred))
+        {
+            if (allowMigration && isVelopack) MigrateLegacyConfigDir(legacyDir, preferred);
+            return preferred;
+        }
+
+        Directory.CreateDirectory(legacyDir);
+        return legacyDir;
+    }
+
+    static bool TryEnsureWritable(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var probe = Path.Combine(dir, $".write-test-{Environment.ProcessId}-{Guid.NewGuid():N}");
+            using (File.Create(probe)) { }
+            File.Delete(probe);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>One-time move from pre-self-contained %AppData%\Nuvora Player into the install folder's data\.</summary>
+    static void MigrateLegacyConfigDir(string legacyDir, string targetDir)
+    {
+        if (string.IsNullOrWhiteSpace(legacyDir) || !Directory.Exists(legacyDir)) return;
+        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var fullLegacy = Path.TrimEndingDirectorySeparator(Path.GetFullPath(legacyDir));
+        var fullTarget = Path.TrimEndingDirectorySeparator(Path.GetFullPath(targetDir));
+        if (string.Equals(fullLegacy, fullTarget, pathComparison)) return;
+
+        // Already initialized or migrated: never overwrite existing data.
+        var targetSettings = Path.Combine(fullTarget, SettingsFileName);
+        if (File.Exists(targetSettings) || File.Exists(targetSettings + ".bak"))
+            return;
+
+        try
+        {
+            if (!Directory.EnumerateFileSystemEntries(fullLegacy).Any()) return;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        var hadLegacySettings = File.Exists(Path.Combine(fullLegacy, SettingsFileName));
+        var allCopied = CopyDirectoryContents(fullLegacy, fullTarget);
+        if (allCopied && (!hadLegacySettings || File.Exists(targetSettings)))
+        {
+            try { Directory.Delete(fullLegacy, recursive: true); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    static bool CopyDirectoryContents(string sourceDir, string destDir)
+    {
+        var allCopied = true;
+        try
+        {
+            Directory.CreateDirectory(destDir);
+            foreach (var file in Directory.EnumerateFiles(sourceDir))
+            {
+                var dest = Path.Combine(destDir, Path.GetFileName(file));
+                if (File.Exists(dest)) continue;
+                try { File.Copy(file, dest, overwrite: false); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { allCopied = false; }
+            }
+            foreach (var sub in Directory.EnumerateDirectories(sourceDir))
+            {
+                var destSub = Path.Combine(destDir, Path.GetFileName(sub));
+                if (!CopyDirectoryContents(sub, destSub)) allCopied = false;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            allCopied = false;
+        }
+        return allCopied;
     }
 }
 
@@ -213,12 +315,25 @@ public sealed class RecentItem
     [JsonIgnore] public Bitmap? Thumbnail => _thumbnail ??= LoadThumbnail();
     [JsonIgnore] public bool HasThumbnail => Thumbnail is not null;
 
+    /// <summary>Resolves a stored thumbnail path: direct path if present, otherwise looks up the filename inside
+    /// <c>ConfigDir/thumbs</c> so thumbnails survive folder moves and legacy %AppData% migration.</summary>
+    public static string? ResolveThumbPath(string? thumb, string? configDir = null)
+    {
+        if (string.IsNullOrWhiteSpace(thumb)) return null;
+        if (File.Exists(thumb)) return thumb;
+        var fileName = System.IO.Path.GetFileName(thumb.Replace('\\', System.IO.Path.DirectorySeparatorChar));
+        if (string.IsNullOrEmpty(fileName)) return null;
+        var local = System.IO.Path.Combine(configDir ?? AppSettings.ConfigDir, "thumbs", fileName);
+        return File.Exists(local) ? local : null;
+    }
+
     Bitmap? LoadThumbnail()
     {
-        if (!File.Exists(Thumb)) return null;
+        var path = ResolveThumbPath(Thumb);
+        if (path is null) return null;
         try
         {
-            var bytes = File.ReadAllBytes(Thumb);
+            var bytes = File.ReadAllBytes(path);
             try
             {
                 using var ms = new MemoryStream(bytes);
