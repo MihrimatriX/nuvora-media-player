@@ -4,3 +4,4 @@ dist/
 .vs/
 *.user
 lib/*.dll
+lib/libmpv-build.json

@@ -1,7 +1,7 @@
 {
   "repo": "zhongfly/mpv-winbuild",
-  "tag": "2026-12-05-fada47d158",
-  "asset": "mpv-dev-lgpl-x86_64-20261205-git-fada47d158.7z",
-  "sha256": "d351291aba246e7a12c5f2378e4ea37082007231b312cd7331bb1f4ba8179e0f",
+  "tag": "2026-12-07-afd386480c",
+  "asset": "mpv-dev-lgpl-x86_64-20261207-git-afd386480c.7z",
+  "sha256": "9be6211ccbe3eb44a1debcfe88de46f02976b142b152a0c661cc42f9b551d6a0",
   "assetPattern": "^mpv-dev-lgpl-x86_64-\\d{8}-git-[0-9a-f]+\\.7z$"
 }
