@@ -1,8 +1,9 @@
 name: Release
 
-# A v* tag builds the Velopack installer (Setup.exe, full + delta nupkg) and a portable zip, and publishes them
-# as a GitHub release (installed copies pick it up as an update). Other triggers are dry runs: same build,
-# packages uploaded as workflow artifacts only.
+# A v* tag push or a manual workflow_dispatch (with publish=true) builds the Velopack installer
+# (Setup.exe, full + delta nupkg) and a portable zip, and publishes them as a GitHub release
+# (installed copies pick it up as an update). PRs and workflow_dispatch with publish=false are dry runs:
+# same build, packages uploaded as workflow artifacts only.
 on:
   push:
     tags: ['v*']
@@ -15,9 +16,12 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version for the dry-run build (SemVer, e.g. 0.1.0-test.1; must be >= 0.0.1)
-        default: 0.0.1-dryrun
+        description: Release version (SemVer, e.g. 0.3.1 or 0.3.1-beta.1)
         required: true
+      publish:
+        description: Publish as a GitHub Release (creates tag v<version>; uncheck for dry-run artifact only)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -43,13 +47,56 @@ jobs:
 
       - name: Resolve version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ inputs.publish }}
         run: |
-          $v = if ('${{ github.ref_type }}' -eq 'tag') { '${{ github.ref_name }}'.TrimStart('v') }
-               elseif ('${{ inputs.version }}') { '${{ inputs.version }}' }
-               else { '0.0.1-pr.${{ github.run_number }}' }
+          if ($env:EVENT_NAME -eq 'push' -and $env:REF_TYPE -eq 'tag') {
+            $v = $env:REF_NAME -replace '^[vV]', ''
+            $publish = $true
+          } elseif ($env:EVENT_NAME -eq 'workflow_dispatch') {
+            $v = ("$env:INPUT_VERSION").Trim() -replace '^[vV]', ''
+            $publish = $env:INPUT_PUBLISH -eq 'true'
+          } else {
+            $v = "0.0.1-pr.$env:RUN_NUMBER"
+            $publish = $false
+          }
           if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Not a SemVer version: $v" }
+          if ($publish -and $v -match 'dryrun') {
+            throw "Refusing to publish a dry-run version ($v). Uncheck 'publish' for a dry run."
+          }
+
+          $createTag = $false
+          if ($publish -and $env:EVENT_NAME -eq 'workflow_dispatch') {
+            $releasesJson = gh release list -R $env:REPO --limit 100 --json tagName,isDraft
+            if ($LASTEXITCODE -ne 0) { throw "Failed to query GitHub releases" }
+            $releases = if ($releasesJson) { $releasesJson | ConvertFrom-Json } else { @() }
+            if ($releases | Where-Object { $_.tagName -eq "v$v" -and -not $_.isDraft }) {
+              throw "GitHub release v$v already exists. Use a newer version number."
+            }
+            $rawTagLines = git ls-remote --tags origin "refs/tags/v$v" "refs/tags/v$v^{}"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to query remote tags" }
+            $tagLines = @($rawTagLines | Where-Object { $_ })
+            if ($tagLines.Count -gt 0) {
+              $tagSha = ($tagLines[-1] -split '\s+')[0]
+              if ($tagSha -ne $env:COMMIT_SHA) {
+                throw "Tag v$v already exists on commit $tagSha (current HEAD is $env:COMMIT_SHA). Use a newer version."
+              }
+            } else {
+              $createTag = $true
+            }
+          }
+
           "value=$v" >> $env:GITHUB_OUTPUT
-          "publish=$('${{ github.ref_type }}' -eq 'tag')".ToLower() >> $env:GITHUB_OUTPUT
+          "publish=$($publish.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "create_tag=$($createTag.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
       - name: Download libmpv (pinned LGPL build)
         env:
@@ -63,6 +110,7 @@ jobs:
         run: |
           dotnet publish src/Player.App/Player.App.csproj -c Release -r win-x64 --self-contained `
             -p:Version=${{ steps.version.outputs.value }} -o publish
+          if ($LASTEXITCODE -ne 0) { throw "app publish failed" }
           # Explorer thumbnail provider (NativeAOT DLL, needs the runner's MSVC linker); loads libmpv-2.dll beside it.
           dotnet publish src/Player.Thumbnails/Player.Thumbnails.csproj -c Release -r win-x64 `
             -p:Version=${{ steps.version.outputs.value }} -o thumbnails
@@ -71,7 +119,8 @@ jobs:
           # LGPL: the user may replace libmpv-2.dll; ship the notices and say which build it is.
           New-Item -ItemType Directory publish/licenses -Force | Out-Null
           Copy-Item THIRD_PARTY.md publish/licenses/
-          Copy-Item scripts/libmpv.json publish/licenses/libmpv-build.json
+          $buildInfo = if (Test-Path lib/libmpv-build.json) { 'lib/libmpv-build.json' } else { 'scripts/libmpv.json' }
+          Copy-Item $buildInfo publish/licenses/libmpv-build.json
           Copy-Item licenses/LGPL-2.1.txt publish/licenses/ # vendored: gnu.org times out from runners
 
       - name: Portable zip
@@ -102,16 +151,25 @@ jobs:
             @iconArgs --noPortable -o Releases
           if ($LASTEXITCODE -ne 0) { throw "vpk pack failed" }
 
-      - name: Upload to draft GitHub release
+      - name: Upload to GitHub release
         if: steps.version.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.value }}
+          CREATE_TAG: ${{ steps.version.outputs.create_tag }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
         run: |
-          $v = '${{ steps.version.outputs.value }}'
+          $v = $env:VERSION
+          if ($env:CREATE_TAG -eq 'true') {
+            gh api -X POST "repos/$env:REPO/git/refs" -f ref="refs/tags/v$v" -f sha="$env:COMMIT_SHA" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to create tag v$v" }
+          }
           vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN -o Releases `
             --releaseName "Nuvora Player $v" --tag "v$v" --merge --publish
           if ($LASTEXITCODE -ne 0) { throw "vpk upload failed" }
-          gh release upload "v$v" "Releases/NuvoraPlayer-$v-win-x64-portable.zip" --clobber
+          gh release upload "v$v" "Releases/NuvoraPlayer-$v-win-x64-portable.zip" -R $env:REPO --clobber
+          if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
 
       - name: Upload packages (dry run)
         if: steps.version.outputs.publish != 'true'
