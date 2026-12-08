@@ -400,4 +400,15 @@ public class PlayerViewModelTests
         _vm.SpeedUpCommand.Execute(null);
         Assert.Equal("set speed 1.25", _mpv.Named("set").Last(c => c.StartsWith("set speed")));
     }
+
+    [Fact]
+    public void Start_KeepsAllMpvStateDirectoriesUnderConfigDir()
+    {
+        _vm.Start(1234);
+
+        Assert.NotNull(_mpv.Options);
+        Assert.Equal(Path.Combine(AppSettings.ConfigDir, "watch_later"), _mpv.Options!["watch-later-dir"]);
+        Assert.Equal(Path.Combine(AppSettings.ConfigDir, "shader-cache"), _mpv.Options["gpu-shader-cache-dir"]);
+        Assert.Equal(Path.Combine(AppSettings.ConfigDir, "icc-cache"), _mpv.Options["icc-cache-dir"]);
+    }
 }

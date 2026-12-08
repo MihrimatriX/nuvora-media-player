@@ -84,7 +84,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         _player = player;
         _settings = settings;
-        _thumbnailer = new MpvThumbnailer(ThumbDir);
+        _thumbnailer = new MpvThumbnailer(ThumbDir, ShaderCacheDir, IccCacheDir);
         _thumbnailer.ThumbnailReady += (file, sec, bytes) =>
         {
             if (file != _path) return;
@@ -353,15 +353,18 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         Directory.CreateDirectory(_settings.ScreenshotDirectory);
         Directory.CreateDirectory(ThumbDir);
-        Directory.CreateDirectory(Path.Combine(AppSettings.ConfigDir, "shader-cache"));
+        Directory.CreateDirectory(ShaderCacheDir);
+        Directory.CreateDirectory(IccCacheDir);
+        Directory.CreateDirectory(WatchLaterDir);
         var fonts = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts");
         var options = new Dictionary<string, string>
         {
             ["volume"] = Inv(_settings.Volume),
             ["volume-max"] = BoostEnabled ? "200" : "100",
-            ["watch-later-dir"] = Path.Combine(AppSettings.ConfigDir, "watch_later"),
+            ["watch-later-dir"] = WatchLaterDir,
             // libmpv has no config dir, so without this every CNN shader is recompiled (seconds per pass) on each start and resize.
-            ["gpu-shader-cache-dir"] = Path.Combine(AppSettings.ConfigDir, "shader-cache"),
+            ["gpu-shader-cache-dir"] = ShaderCacheDir,
+            ["icc-cache-dir"] = IccCacheDir,
             ["directory-filter-types"] = "video,audio,playlist",
             // Subtitles in the design's type: Manrope, soft shadow, sitting above the control bar.
             ["sub-fonts-dir"] = fonts,
@@ -817,16 +820,20 @@ public sealed partial class PlayerViewModel : ObservableObject
     public bool HasMoreRecents => _settings.Recent.Count > 4;
 
     static string ThumbDir => Path.Combine(AppSettings.ConfigDir, "thumbs");
+    static string ShaderCacheDir => Path.Combine(AppSettings.ConfigDir, "shader-cache");
+    static string IccCacheDir => Path.Combine(AppSettings.ConfigDir, "icc-cache");
+    static string WatchLaterDir => Path.Combine(AppSettings.ConfigDir, "watch_later");
 
     void RememberCurrent()
     {
         if (IsIdle || _path is null || Duration <= 0) return;
-        var thumb = Path.Combine(ThumbDir, Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(_path)))[..16] + ".jpg");
+        var thumbName = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(_path)))[..16] + ".jpg";
+        var thumb = Path.Combine(ThumbDir, thumbName);
         _player.Command("screenshot-to-file", thumb, "video");
         _settings.Remember(new RecentItem
         {
             Path = _path, Title = Title, Chapter = ChapterText, Info = ResolutionLabel(_height) ?? "",
-            Position = _position, Duration = Duration, Thumb = thumb,
+            Position = _position, Duration = Duration, Thumb = thumbName,
         });
         NotifyRecentsChanged();
     }

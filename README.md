@@ -43,8 +43,7 @@ Her PR ve `main` push'unda GitHub Actions (`.github/workflows/ci.yml`) Windows't
 **Tek örnek:** Oynatıcı açıkken başka bir dosyayı açmak (Explorer, "Birlikte aç") yeni pencere açmaz; dosya
 çalışan oynatıcıya iletilir ve pencere öne gelir.
 
-**Portable mod:** exe'nin yanında `portable` klasörü varsa ayarlar ve kaldığın yer bilgileri oraya,
-yoksa `%AppData%\Nuvora Player` altına yazılır.
+**Kendi klasöründe çalışma verileri:** Ayarlar, kaldığın yer bilgileri (`watch_later`), önbellekler (`shader-cache`, `icc-cache`, `thumbs`), altyazılar (`subs`) ve günlükler (`logs`) uygulamanın kendi klasöründe tutulur: exe'nin yanında `portable` varsa `portable\`, Velopack kurulumunda güncellemeden etkilenmemesi için kurulum kökündeki `data\` (`%LocalAppData%\NuvoraPlayer\data`), diğer durumlarda exe'nin yanındaki `data\` kullanılır (klasör salt-okunursa `%AppData%\Nuvora Player`'a düşer). Eski sürümden yükseltmede `%AppData%\Nuvora Player` verileri otomatik taşınır.
 
 ## Kısayollar
 

@@ -10,6 +10,8 @@ public sealed class MpvThumbnailer : IDisposable
     readonly SynchronizationContext? _sync = SynchronizationContext.Current;
     readonly AutoResetEvent _signal = new(false);
     readonly string _tempFile;
+    readonly string? _shaderCacheDir;
+    readonly string? _iccCacheDir;
     volatile nint _ctx; // created on the caller's thread, destroyed only by the worker
     Thread? _worker;
     volatile bool _disposed;
@@ -19,10 +21,12 @@ public sealed class MpvThumbnailer : IDisposable
 
     public event Action<string, int, byte[]>? ThumbnailReady;
 
-    public MpvThumbnailer(string cacheDir)
+    public MpvThumbnailer(string cacheDir, string? shaderCacheDir = null, string? iccCacheDir = null)
     {
         Directory.CreateDirectory(cacheDir);
         _tempFile = Path.Combine(cacheDir, $"seek-preview-{Environment.ProcessId}.jpg");
+        _shaderCacheDir = shaderCacheDir;
+        _iccCacheDir = iccCacheDir;
     }
 
     public void Initialize(nint previewWindowHandle)
@@ -33,6 +37,17 @@ public sealed class MpvThumbnailer : IDisposable
             _ctx = mpv_create();
             if (_ctx == 0) return;
 
+            SetOption("config", "no");
+            if (!string.IsNullOrEmpty(_shaderCacheDir))
+            {
+                Directory.CreateDirectory(_shaderCacheDir);
+                SetOption("gpu-shader-cache-dir", _shaderCacheDir);
+            }
+            if (!string.IsNullOrEmpty(_iccCacheDir))
+            {
+                Directory.CreateDirectory(_iccCacheDir);
+                SetOption("icc-cache-dir", _iccCacheDir);
+            }
             SetOption("wid", previewWindowHandle.ToString(CultureInfo.InvariantCulture));
             SetOption("vo", "gpu");
             SetOption("gpu-api", "d3d11");
