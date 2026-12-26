@@ -49,7 +49,6 @@ Testler `dotnet test` ile çalışır; libmpv gerektiren 3 test `lib/libmpv-2.dl
   sürükle-bırak, menüler, panodan URL açma.
 - **Dışa aktarmayı gerçek dosyalarla dene:** AMF ve QuickSync seçenekleri hiçbir kartta denenmedi; HDR10 ana ekran bilgileri (MaxCLL vb.) dosyaya yazılmıyor.
 - **Kod imzalama yok:** SmartScreen uyarısı çıkar, güncellemelerin güvenliği yalnızca GitHub hesabına dayanır.
-- **Lisans yok:** depo herkese açık ama kökte `LICENSE` dosyası bulunmuyor.
 - **OpenSubtitles:** yeni API resmi belge açılamadığı için üçüncü taraf OpenAPI tanımına göre yazıldı ve gerçek anahtarla denenmedi. Anahtarsız arama hâlâ
   eski servisi `TemporaryUserAgent` kimliğiyle kullanıyor; o servis kapanırsa anahtar zorunlu olur.
 - Filtreleri ve Gezgin küçük resimlerini Windows'ta elle doğrula: `looks.glsl` glslang ile derleniyor ama gerçek

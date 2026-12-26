@@ -167,3 +167,8 @@ tests/Player.Core.Tests
 `site/` tek dosyalık statik bir sayfa. `main`'e push edilince `.github/workflows/pages.yml` onu GitHub Pages'e
 yayınlar (Settings → Pages → Source: **GitHub Actions**). Vercel'de projeyi içe aktarıp Root Directory olarak
 `site` seçmek yeterli, build adımı yok.
+
+## Lisans
+
+Uygulamanın kendi kodu [MIT](LICENSE) lisanslıdır. Birlikte dağıtılan bileşenlerin (libmpv, FFmpeg, shader'lar, yazı tipleri)
+lisansları ayrıdır: [THIRD_PARTY.md](THIRD_PARTY.md).
