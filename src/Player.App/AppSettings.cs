@@ -78,10 +78,11 @@ public sealed class AppSettings
     public string SubtitleColor { get; set; } = "#FFFFFFFF";
     public bool SubtitleBackground { get; set; }
     public bool OverrideAssStyles { get; set; }
+    public string OpenSubtitlesApiKey { get; set; } = ""; // empty = the old key-less search service
     // Dışa Aktar (Export)
     public bool ExportHwDecode { get; set; } = true;
     public bool ExportHwEncode { get; set; } = true;
-    public string ExportEncoder { get; set; } = "nvenc"; // "nvenc" | "amf" | "qsv" | "cpu"
+    public string ExportEncoder { get; set; } = "nvenc"; // "nvenc" | "amf" | "qsv" | "cpu"; if missing, this card's own encoder and then the CPU
     public string ExportDeinterlace { get; set; } = "auto"; // "auto" | "disabled"
     public string ExportDirectory { get; set; } =
         Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) is { Length: > 0 } v

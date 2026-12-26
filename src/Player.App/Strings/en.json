@@ -380,7 +380,7 @@
   "opt.hable": "Hable (cinematic)",
   "opt.surround51": "5.1 surround",
   "opt.surround71": "7.1 surround",
-  "opt.cpuEncoder": "Software (CPU x264/x265)",
+  "opt.cpuEncoder": "Software (CPU)",
   "opt.white": "White",
   "opt.yellow": "Yellow",
   "opt.lightBlue": "Light blue",
@@ -581,6 +581,20 @@
   "subs.notFound": "No subtitles found.",
   "subs.downloading": "Downloading…",
   "subs.downloadFailed": "Download failed.",
-  "subs.error": "Error: {0}"
+  "subs.error": "Error: {0}",
+  "export.title": "Export video",
+  "export.desc": "Saves the open video as MP4 (H.264; HEVC or AV1 for HDR and above 4K). If an A–B loop is set, only that range is saved. Picture settings and subtitles are not included.",
+  "export.start": "Export",
+  "export.cancel": "Cancel",
+  "export.menuStart": "Export video (MP4)",
+  "export.menuCancel": "Cancel export ({0}%)",
+  "export.started": "Export started",
+  "export.progress": "Exporting… {0}%",
+  "export.done": "Exported: {0}",
+  "export.canceled": "Export cancelled",
+  "export.failed": "Could not export: {0}",
+  "export.localOnly": "Only files on this computer can be exported",
+  "settings.openSubtitlesKey": "OpenSubtitles API key",
+  "settings.openSubtitlesKeyDesc": "Optional. The key from your opensubtitles.com account; the old search service is used when empty."
 }
 

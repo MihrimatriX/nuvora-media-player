@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text;
 using Player.Core;
 
 namespace Player.Core.Tests;
@@ -60,5 +62,36 @@ public class SubtitleServiceTests
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             SubtitleService.CopyLimitedAsync(new MemoryStream(new byte[1001]), new MemoryStream(), 1000, ct));
+    }
+
+    [Fact]
+    public void ParseApiResults_ReadsOneItemPerFile()
+    {
+        const string json = """
+            {"total_count":2,"data":[
+              {"id":"1","type":"subtitle","attributes":{"language":"pt-BR","download_count":1200,"ratings":8.5,"release":"Film.2024.1080p",
+                "files":[{"file_id":11,"cd_number":1,"file_name":"Film.2024.CD1.ass"},{"file_id":12,"cd_number":2,"file_name":"Film.2024.CD2"}]}},
+              {"id":"2","type":"subtitle","attributes":{"language":"tr","download_count":null,"ratings":0,"release":null,"files":[{"file_name":"no id"}]}}
+            ]}
+            """;
+        var items = SubtitleService.ParseApiResults(json);
+
+        Assert.Equal([(11L, "ass"), (12L, "srt")], items.Select(i => (i.FileId, i.Format)));
+        Assert.Equal(("Film.2024.1080p", "pt", 8.5, 1200), (items[0].DisplayTitle, items[0].LanguageCode, items[0].Rating, items[0].Downloads));
+        Assert.Empty(SubtitleService.ParseApiResults("""{"message":"nothing"}"""));
+    }
+
+    [Fact]
+    public void Unpack_ReadsGzipAndPlainText()
+    {
+        const string text = "1\n00:00:01,000 --> 00:00:02,000\nMerhaba";
+        var plain = new MemoryStream();
+        plain.Write(Encoding.UTF8.GetBytes(text));
+        var packed = new MemoryStream();
+        using (var gzip = new GZipStream(packed, CompressionMode.Compress, leaveOpen: true)) gzip.Write(Encoding.UTF8.GetBytes(text));
+
+        Assert.Equal(text, new StreamReader(SubtitleService.Unpack(plain)).ReadToEnd());
+        Assert.Equal(text, new StreamReader(SubtitleService.Unpack(packed)).ReadToEnd());
+        Assert.Equal("", new StreamReader(SubtitleService.Unpack(new MemoryStream())).ReadToEnd());
     }
 }

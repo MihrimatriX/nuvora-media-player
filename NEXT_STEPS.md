@@ -10,6 +10,9 @@ Testler `dotnet test` ile çalışır; libmpv gerektiren 3 test `lib/libmpv-2.dl
   kapalı; DLL/`yt-dlp` videonun klasöründen yüklenmiyor; tek örnek kanalı yalnızca aynı kullanıcıyla konuşuyor. Ayrıntı: README → Güvenlik.
 - **Gizlilik ve disk:** geçmişi temizlemek kayıtlı kareleri de siliyor, kullanılmayan kareler açılışta temizleniyor; `app.log` 4 MB'ta dönüyor.
 - **Dil:** görev çubuğu düğmeleri, atlama listesi ve video yüzeyi hatası artık arayüz dilini izliyor.
+- **Video dışa aktarma:** açık video ya da A–B aralığı MP4 olarak kaydediliyor (`VideoExporter`, libmpv kodlama kipi). Ayarlar → Dışa Aktar'daki
+  donanım, kodlayıcı ve deinterlace seçenekleri artık çalışıyor. Ayrıntı: README → Video dışa aktarma.
+- **OpenSubtitles:** Ayarlar → Altyazı'ya API anahtarı eklendi; girilirse güncel API kullanılıyor.
 - **Araçlar:** `get-libmpv.ps1` Windows PowerShell 5.1 ile de çalışıyor; Release akışı `0.4` girişini `0.4.0` sayıyor.
 
 ## 22.10.2026'da eklenenler
@@ -44,11 +47,11 @@ Testler `dotnet test` ile çalışır; libmpv gerektiren 3 test `lib/libmpv-2.dl
 ## Açık kalanlar
 - **Avalonia 12 elle doğrulama:** çerçevesiz pencere (büyütme, tam ekran, kenardan boyutlandırma, farklı DPI'lı ikinci ekran),
   sürükle-bırak, menüler, panodan URL açma.
-- **Video dışa aktarma yok:** Ayarlar → Dışa Aktar'daki dört seçenek (donanım çözme/kodlama, kodlayıcı, deinterlace) kaydediliyor
-  ama hiçbir kod kullanmıyor; bu sayfadan yalnızca klasör çalışıyor. Özelliği yaz ya da seçenekleri kaldır.
+- **Dışa aktarmayı gerçek dosyalarla dene:** AMF ve QuickSync seçenekleri hiçbir kartta denenmedi; HDR10 ana ekran bilgileri (MaxCLL vb.) dosyaya yazılmıyor.
 - **Kod imzalama yok:** SmartScreen uyarısı çıkar, güncellemelerin güvenliği yalnızca GitHub hesabına dayanır.
 - **Lisans yok:** depo herkese açık ama kökte `LICENSE` dosyası bulunmuyor.
-- **OpenSubtitles:** eski REST API, geçici `TemporaryUserAgent` kimliğiyle kullanılıyor; kendi istemci kimliğini kaydettir ya da yeni API'ye geç.
+- **OpenSubtitles:** yeni API resmi belge açılamadığı için üçüncü taraf OpenAPI tanımına göre yazıldı ve gerçek anahtarla denenmedi. Anahtarsız arama hâlâ
+  eski servisi `TemporaryUserAgent` kimliğiyle kullanıyor; o servis kapanırsa anahtar zorunlu olur.
 - Filtreleri ve Gezgin küçük resimlerini Windows'ta elle doğrula: `looks.glsl` glslang ile derleniyor ama gerçek
   libplacebo + D3D11 üzerinde çalıştırılmadı; HDR (PQ) içerikte görünümler gama kodlu değerler üzerinde çalışır.
 - Katman 1'i RTX 20+ veya Intel Arc olan bir makinede elle test et (Aktif katman = "Sürücü · RTX VSR", OSD fallback).

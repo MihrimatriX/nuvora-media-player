@@ -652,6 +652,15 @@
                           <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding Draft.AutoLoadSubtitles}" AutomationProperties.Name="{app:T settings.autoLoadSubtitles}" />
                         </Grid>
                       </Border>
+                      <Border Classes="row">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                          <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Classes="label" Text="{app:T settings.openSubtitlesKey}" />
+                            <TextBlock Text="{app:T settings.openSubtitlesKeyDesc}" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextWrapping="Wrap" />
+                          </StackPanel>
+                          <TextBox Grid.Column="1" Classes="field" Width="220" PasswordChar="•" Text="{Binding Draft.OpenSubtitlesApiKey}" AutomationProperties.Name="{app:T settings.openSubtitlesKey}" />
+                        </Grid>
+                      </Border>
                     </StackPanel>
                   </Border>
                 </StackPanel>
@@ -731,6 +740,20 @@
                             <Button Classes="outline on" Content="{app:T settings.exportCurrentFrame}" Command="{Binding Player.ExportCurrentFrameCommand}"
                                     IsEnabled="{Binding !Player.IsIdle}" />
                           </StackPanel>
+                        </Grid>
+                      </Border>
+                      <Border Classes="row">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                          <StackPanel Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Classes="label" Text="{app:T export.title}" />
+                            <TextBlock Text="{app:T export.desc}" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextWrapping="Wrap" />
+                            <ProgressBar Classes="thin" Maximum="1" Value="{Binding Player.ExportProgress}" IsVisible="{Binding Player.IsExporting}" Margin="0,4,0,0"
+                                         AutomationProperties.Name="{app:T export.title}" />
+                            <TextBlock Classes="mono" Text="{Binding Player.ExportStatus}" FontSize="11.5" Foreground="{DynamicResource Fg3}" TextWrapping="Wrap"
+                                       IsVisible="{Binding Player.ExportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                          </StackPanel>
+                          <Button Grid.Column="1" Classes="outline on" VerticalAlignment="Center" Content="{Binding Player.ExportButtonText}" Command="{Binding ExportVideoCommand}"
+                                  IsEnabled="{Binding Player.CanExportVideo}" />
                         </Grid>
                       </Border>
                     </StackPanel>

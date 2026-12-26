@@ -917,6 +917,7 @@ public partial class OverlayWindow : Window
             items.Add(new Separator());
             items.Add(Menus.Action(Loc.T("player.captureFrameS"), () => _vm.ScreenshotCommand.Execute(null)));
             items.Add(Menus.Action(Loc.T("menu.openCaptureFolder"), () => _vm.OpenScreenshotFolder()));
+            if (_vm.CanExportVideo) items.Add(Menus.Action(_vm.ExportMenuText, () => _ = _vm.ToggleExportAsync()));
         }
 
         items.Add(new Separator());

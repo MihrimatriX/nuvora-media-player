@@ -52,10 +52,18 @@ Her PR ve `main` push'unda GitHub Actions (`.github/workflows/ci.yml`) Windows't
   kurulum klasöründen kaldırır; yalnızca kuran kullanıcı, SYSTEM ve Administrators erişir (`InstallFolder.cs`). Üst klasörün
   (`C:\Apps`) izinlerine dokunulmaz; bilgisayarı başkalarıyla paylaşıyorsan kurulumda kendi profilinin altında bir klasör seç.
 - **Çevrimiçi altyazı:** yalnızca OpenSubtitles'tan HTTPS ile iner; dosya adı ve uzantısı temizlenir, boyut 32 MB ile sınırlıdır.
+- **OpenSubtitles API anahtarı** (isteğe bağlı, Ayarlar → Altyazı): girilirse güncel opensubtitles.com API'si, boşsa eski arama servisi kullanılır. Anahtar `settings.json` içinde düz metin olarak saklanır.
 - **DLL ve program arama:** `libmpv-2.dll` yalnızca uygulamanın kendi klasöründen yüklenir; çalışma klasörü açılışta videonun
   klasöründen `System32`'ye alınır, böylece videonun yanındaki bir DLL veya `yt-dlp.exe` çalıştırılmaz.
 - **Bağımlılıklar:** her restore, dolaylı paketler dahil bilinen açıkları denetler; CI'da bir açık build'i durdurur. Dependabot
   haftalık güncelleme açar, CodeQL her PR'ı tarar, GitHub Actions adımları commit SHA'sına sabitlidir.
+
+## Video dışa aktarma
+Sağ tık menüsü veya **Ayarlar → Dışa Aktar**, açık videoyu arka planda MP4 olarak kaydeder; oynatma sürer, aynı düğme iptal eder.
+- **Aralık:** A–B döngüsü seçiliyse yalnızca o bölüm, değilse videonun tamamı. Seçili ses parçası kullanılır; altyazı, görüntü ayarları ve filtreler eklenmez.
+- **Biçim:** H.264 + AAC. HDR videolar ve 4096 pikselden büyükler HEVC (ekran kartı) veya AV1 (işlemci) ile kaydedilir, HDR eğrisi korunur.
+- **Kodlayıcı:** seçilen donanım kodlayıcısı (NVENC / AMF / QuickSync) çalışmazsa bu bilgisayarın ekran kartınınki, o da olmazsa işlemci denenir.
+- Uygulama kapanırsa dışa aktarma iptal olur ve yarım dosya silinir. Ağ akışları dışa aktarılamaz.
 
 ## Kısayollar
 

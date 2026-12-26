@@ -49,5 +49,20 @@ internal static partial class MpvNative
     [LibraryImport(Lib)] internal static partial int mpv_command_async(nint ctx, ulong userdata, nint[] args);
     [LibraryImport(Lib)] internal static partial int mpv_command(nint ctx, nint[] args);
 
+    /// <summary>Runs a command and waits for it.</summary>
+    internal static int Command(nint ctx, params string[] args)
+    {
+        var utf8 = new nint[args.Length + 1]; // last slot stays 0 = terminator
+        try
+        {
+            for (var i = 0; i < args.Length; i++) utf8[i] = Marshal.StringToCoTaskMemUTF8(args[i]);
+            return mpv_command(ctx, utf8);
+        }
+        finally
+        {
+            foreach (var p in utf8) Marshal.FreeCoTaskMem(p);
+        }
+    }
+
     internal static string ErrorString(int error) => Marshal.PtrToStringUTF8(mpv_error_string(error)) ?? error.ToString();
 }
