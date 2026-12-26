@@ -190,20 +190,7 @@ public sealed class MpvThumbnailer : IDisposable
 
     void SetOption(string name, string value) => mpv_set_option_string(_ctx, name, value);
 
-    int CommandSync(params string[] args)
-    {
-        if (_ctx == 0) return -1;
-        var utf8 = new nint[args.Length + 1];
-        try
-        {
-            for (var i = 0; i < args.Length; i++) utf8[i] = Marshal.StringToCoTaskMemUTF8(args[i]);
-            return mpv_command(_ctx, utf8);
-        }
-        finally
-        {
-            foreach (var p in utf8) Marshal.FreeCoTaskMem(p);
-        }
-    }
+    int CommandSync(params string[] args) => _ctx == 0 ? -1 : Command(_ctx, args);
 
     public void Dispose()
     {

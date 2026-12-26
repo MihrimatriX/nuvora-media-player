@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)] // dxgi.dll only
+
 namespace Player.Enhancement;
 
 /// <summary>Primary hardware GPU, read through DXGI (IDXGIAdapter1::GetDesc1).</summary>

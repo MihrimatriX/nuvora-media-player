@@ -27,7 +27,7 @@
       <!-- Search bar & Language selector -->
       <StackPanel Grid.Row="1" Spacing="10" Margin="0,0,0,14">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox Classes="field" Text="{Binding SubtitleQuery}" Watermark="{app:T subs.placeholder}"
+          <TextBox Classes="field" Text="{Binding SubtitleQuery}" PlaceholderText="{app:T subs.placeholder}"
                    KeyDown="OnQueryKeyDown" />
           <Button Grid.Column="1" Classes="pill small accent" Padding="18,0" Command="{Binding SearchSubtitlesCommand}">
             <StackPanel Orientation="Horizontal" Spacing="7">

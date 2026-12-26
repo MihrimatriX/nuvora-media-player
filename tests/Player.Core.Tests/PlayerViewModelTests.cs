@@ -1,4 +1,5 @@
 using Player.App;
+using Player.Enhancement;
 
 namespace Player.Core.Tests;
 
@@ -410,5 +411,37 @@ public class PlayerViewModelTests
         Assert.Equal(Path.Combine(AppSettings.ConfigDir, "watch_later"), _mpv.Options!["watch-later-dir"]);
         Assert.Equal(Path.Combine(AppSettings.ConfigDir, "shader-cache"), _mpv.Options["gpu-shader-cache-dir"]);
         Assert.Equal(Path.Combine(AppSettings.ConfigDir, "icc-cache"), _mpv.Options["icc-cache-dir"]);
+    }
+
+    [Fact]
+    public void ExportJob_FollowsTheSettingsAndTheOpenVideo()
+    {
+        var vm = new PlayerViewModel(_mpv, new AppSettings { Language = "tr" }, new GpuInfo("Radeon", GpuInfo.Amd));
+        _mpv.Raise("idle-active", false);
+        Assert.False(vm.CanExportVideo); // audio only
+        _mpv.Raise("path", @"C:\Film\Bir Film.mkv");
+        _mpv.Raise("width", 3840.0);
+        _mpv.Raise("duration", 100.0);
+        _mpv.Raise("video-params/gamma", "pq");
+        _mpv.Raise("track-list", """[{"id":1,"type":"audio","selected":false,"external":false},{"id":2,"type":"audio","selected":true,"external":false}]""");
+        Assert.True(vm.CanExportVideo);
+
+        var settings = new AppSettings { ExportDirectory = @"D:\Out", ExportDeinterlace = "disabled" };
+        var now = new DateTime(2026, 12, 27, 9, 5, 0);
+        var job = vm.CreateExportJob(settings, now);
+
+        Assert.Equal(@"D:\Out\Bir Film-20261227-090500.mp4", job.Target);
+        Assert.Equal(["nvenc", "amf"], job.Encoders); // the default is NVENC; this card has AMF
+        Assert.Equal((2L, "pq", false, true), (job.AudioId, job.Gamma, job.Deinterlace, job.HwDecode));
+        Assert.Null(job.Start);
+
+        _mpv.Raise("ab-loop-a", "30.5");
+        Assert.Null(vm.CreateExportJob(settings, now).Start); // B is not set yet
+        _mpv.Raise("ab-loop-b", "10");
+        job = vm.CreateExportJob(settings, now);
+        Assert.Equal((10.0, 30.5), (job.Start, job.End));
+
+        settings.ExportHwEncode = false;
+        Assert.Empty(vm.CreateExportJob(settings, now).Encoders);
     }
 }

@@ -31,8 +31,10 @@ public sealed class AppSettings
     public bool FitWindowToVideo { get; set; } = true;
     public string LoopMode { get; set; } = "off"; // "off" | "file" | "playlist"
     public int SeekStepSeconds { get; set; } = 10;
-    public string ScreenshotDirectory { get; set; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Nuvora Player");
+    public string ScreenshotDirectory { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) is { Length: > 0 } p
+            ? p
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Pictures"), "Nuvora Player");
     // Video & FPS
     public bool HardwareDecoding { get; set; } = true;
     public string HwdecMode { get; set; } = "auto-safe"; // "auto-safe" | "d3d11va" | "nvdec" | "dxva2" | "auto-copy"
@@ -76,10 +78,11 @@ public sealed class AppSettings
     public string SubtitleColor { get; set; } = "#FFFFFFFF";
     public bool SubtitleBackground { get; set; }
     public bool OverrideAssStyles { get; set; }
+    public string OpenSubtitlesApiKey { get; set; } = ""; // empty = the old key-less search service
     // Dışa Aktar (Export)
     public bool ExportHwDecode { get; set; } = true;
     public bool ExportHwEncode { get; set; } = true;
-    public string ExportEncoder { get; set; } = "nvenc"; // "nvenc" | "amf" | "qsv" | "cpu"
+    public string ExportEncoder { get; set; } = "nvenc"; // "nvenc" | "amf" | "qsv" | "cpu"; if missing, this card's own encoder and then the CPU
     public string ExportDeinterlace { get; set; } = "auto"; // "auto" | "disabled"
     public string ExportDirectory { get; set; } =
         Environment.GetFolderPath(Environment.SpecialFolder.MyVideos) is { Length: > 0 } v
@@ -174,6 +177,29 @@ public sealed class AppSettings
     {
         Recent.Clear();
         Save();
+        PruneThumbs();
+    }
+
+    /// <summary>Deletes saved frames that no history entry uses any more: the list keeps 12 files, and clearing the
+    /// history must not leave pictures of what was watched on disk.</summary>
+    public void PruneThumbs(string? configDir = null)
+    {
+        var dir = Path.Combine(configDir ?? ConfigDir, "thumbs");
+        if (!Directory.Exists(dir)) return;
+        var used = Recent.Select(r => Path.GetFileName(r.Thumb.Replace('\\', Path.DirectorySeparatorChar))).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(dir, "*.jpg"))
+            {
+                var name = Path.GetFileName(file);
+                if (used.Contains(name) || name.StartsWith("seek-preview-", StringComparison.OrdinalIgnoreCase)) continue; // the latter belongs to MpvThumbnailer
+                File.Delete(file);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn($"old thumbnails not removed: {e.Message}"); // the next start tries again
+        }
     }
 
     static string ResolveConfigDir()

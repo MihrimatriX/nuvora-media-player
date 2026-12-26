@@ -3,7 +3,7 @@
         xmlns:app="using:Player.App"
         x:Class="Player.App.OverlayWindow"
         x:DataType="app:PlayerViewModel"
-        Title="Nuvora Player" Icon="/Assets/app.ico" SystemDecorations="None" ShowInTaskbar="False" CanResize="False"
+        Title="Nuvora Player" Icon="/Assets/app.ico" WindowDecorations="None" ShowInTaskbar="False" CanResize="False"
         Background="Transparent" TransparencyLevelHint="Transparent">
   <Window.Styles>
     <!-- Auto-hiding chrome: 180 ms fade; the bar sinks and the header rises a few pixels as they go. -->

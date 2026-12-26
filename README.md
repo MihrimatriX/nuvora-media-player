@@ -1,6 +1,6 @@
 # Nuvora Player
 
-Kompakt, video odaklı Windows medya oynatıcısı. C# / .NET 10, Avalonia 11, libmpv.
+Kompakt, video odaklı Windows medya oynatıcısı. C# / .NET 10, Avalonia 12, libmpv.
 
 **[İndir (Windows kurulum)](https://github.com/MihrimatriX/nuvora-media-player/releases/latest/download/NuvoraPlayer-win-Setup.exe)**
 · [Tanıtım sayfası](https://mihrimatrix.github.io/nuvora-media-player/)
@@ -10,7 +10,7 @@ Kompakt, video odaklı Windows medya oynatıcısı. C# / .NET 10, Avalonia 11, l
 
 1. **libmpv-2.dll edin** (x64):
    ```
-   pwsh scripts/get-libmpv.ps1
+   powershell -ExecutionPolicy Bypass -File scripts/get-libmpv.ps1
    ```
    Betik `scripts/libmpv.json` içinde sabitlenmiş LGPL derlemesini indirir, SHA-256'sını doğrular ve
    `libmpv-2.dll`'i `lib/` klasörüne koyar. Build sırasında exe'nin yanına kopyalanır. CI ve yayın da aynı DLL'i kullanır.
@@ -28,7 +28,7 @@ Her PR ve `main` push'unda GitHub Actions (`.github/workflows/ci.yml`) Windows't
 
 ## Yayın
 
-`v*` etiketi (ör. `git tag v0.3.1 && git push origin v0.3.1`) veya GitHub Actions'tan **Release → Run workflow**
+`v*` etiketi (ör. `git tag v0.4.0 && git push origin v0.4.0`) veya GitHub Actions'tan **Release → Run workflow**
 (`publish` işaretli) `.github/workflows/release.yml`'i tetikler:
 
 - **Kurulum:** `NuvoraPlayer-win-Setup.exe` (yönetici izni istemez, varsayılan olarak `C:\Apps\NuvoraPlayer`
@@ -45,6 +45,25 @@ Her PR ve `main` push'unda GitHub Actions (`.github/workflows/ci.yml`) Windows't
 çalışan oynatıcıya iletilir ve pencere öne gelir.
 
 **Kendi klasöründe çalışma verileri:** Ayarlar, kaldığın yer bilgileri (`watch_later`), önbellekler (`shader-cache`, `icc-cache`, `thumbs`), altyazılar (`subs`) ve günlükler (`logs`) uygulamanın kendi klasöründe tutulur: exe'nin yanında `portable` varsa `portable\`, kurulu sürümde güncellemeden etkilenmemesi için kurulum kökündeki `data\` (varsayılan `C:\Apps\NuvoraPlayer\data`), diğer durumlarda exe'nin yanındaki `data\` kullanılır (klasör salt-okunursa `%AppData%\Nuvora Player`'a düşer). Eski sürümden yükseltmede `%AppData%\Nuvora Player` verileri otomatik taşınır.
+
+## Güvenlik
+
+- **Kurulum klasörü:** `C:\` altında açılan klasörlere bilgisayardaki her hesap yazabilir. Kurulum ve her güncelleme bu izni
+  kurulum klasöründen kaldırır; yalnızca kuran kullanıcı, SYSTEM ve Administrators erişir (`InstallFolder.cs`). Üst klasörün
+  (`C:\Apps`) izinlerine dokunulmaz; bilgisayarı başkalarıyla paylaşıyorsan kurulumda kendi profilinin altında bir klasör seç.
+- **Çevrimiçi altyazı:** yalnızca OpenSubtitles'tan HTTPS ile iner; dosya adı ve uzantısı temizlenir, boyut 32 MB ile sınırlıdır.
+- **OpenSubtitles API anahtarı** (isteğe bağlı, Ayarlar → Altyazı): girilirse güncel opensubtitles.com API'si, boşsa eski arama servisi kullanılır. Anahtar `settings.json` içinde düz metin olarak saklanır.
+- **DLL ve program arama:** `libmpv-2.dll` yalnızca uygulamanın kendi klasöründen yüklenir; çalışma klasörü açılışta videonun
+  klasöründen `System32`'ye alınır, böylece videonun yanındaki bir DLL veya `yt-dlp.exe` çalıştırılmaz.
+- **Bağımlılıklar:** her restore, dolaylı paketler dahil bilinen açıkları denetler; CI'da bir açık build'i durdurur. Dependabot
+  haftalık güncelleme açar, CodeQL her PR'ı tarar, GitHub Actions adımları commit SHA'sına sabitlidir.
+
+## Video dışa aktarma
+Sağ tık menüsü veya **Ayarlar → Dışa Aktar**, açık videoyu arka planda MP4 olarak kaydeder; oynatma sürer, aynı düğme iptal eder.
+- **Aralık:** A–B döngüsü seçiliyse yalnızca o bölüm, değilse videonun tamamı. Seçili ses parçası kullanılır; altyazı, görüntü ayarları ve filtreler eklenmez.
+- **Biçim:** H.264 + AAC. HDR videolar ve 4096 pikselden büyükler HEVC (ekran kartı) veya AV1 (işlemci) ile kaydedilir, HDR eğrisi korunur.
+- **Kodlayıcı:** seçilen donanım kodlayıcısı (NVENC / AMF / QuickSync) çalışmazsa bu bilgisayarın ekran kartınınki, o da olmazsa işlemci denenir.
+- Uygulama kapanırsa dışa aktarma iptal olur ve yarım dosya silinir. Ağ akışları dışa aktarılamaz.
 
 ## Kısayollar
 
@@ -148,3 +167,8 @@ tests/Player.Core.Tests
 `site/` tek dosyalık statik bir sayfa. `main`'e push edilince `.github/workflows/pages.yml` onu GitHub Pages'e
 yayınlar (Settings → Pages → Source: **GitHub Actions**). Vercel'de projeyi içe aktarıp Root Directory olarak
 `site` seçmek yeterli, build adımı yok.
+
+## Lisans
+
+Uygulamanın kendi kodu [MIT](LICENSE) lisanslıdır. Birlikte dağıtılan bileşenlerin (libmpv, FFmpeg, shader'lar, yazı tipleri)
+lisansları ayrıdır: [THIRD_PARTY.md](THIRD_PARTY.md).

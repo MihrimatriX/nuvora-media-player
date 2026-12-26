@@ -33,10 +33,10 @@ static class Menus
 
     /// <summary>One-line text input under <paramref name="anchor"/>. Enter commits (stays open while
     /// <paramref name="commit"/> returns false), Esc cancels.</summary>
-    public static void Prompt(Control anchor, string watermark, string initial, Func<string, bool> commit)
+    public static void Prompt(Control anchor, string placeholder, string initial, Func<string, bool> commit)
     {
         HideCurrent();
-        var box = new TextBox { Text = initial, Watermark = watermark, Width = 240, MaxLength = 40 };
+        var box = new TextBox { Text = initial, PlaceholderText = placeholder, Width = 240, MaxLength = 40 };
         var flyout = new Flyout { Content = box };
         box.KeyDown += (_, e) =>
         {

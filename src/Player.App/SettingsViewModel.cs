@@ -228,6 +228,10 @@ public sealed partial class SettingsViewModel(PlayerViewModel player) : Observab
         IsDefaultRegistered = false;
     }
 
+    /// <summary>Uses the settings as they are on screen, saved or not. Runs in the background; a second press cancels.</summary>
+    [RelayCommand]
+    void ExportVideo() => _ = player.ToggleExportAsync(Draft);
+
     [RelayCommand]
     void ClearHistory() => player.ClearRecents();
 

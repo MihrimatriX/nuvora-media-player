@@ -80,7 +80,7 @@ public sealed record AdaptivePalette(
         {
             if (bitmap is WriteableBitmap wb) return FromWriteable(wb);
             using var ms = new MemoryStream();
-            bitmap.Save(ms);
+            bitmap.Save(ms, PngBitmapEncoderOptions.Default);
             ms.Position = 0;
             using var decoded = WriteableBitmap.Decode(ms);
             return FromWriteable(decoded);

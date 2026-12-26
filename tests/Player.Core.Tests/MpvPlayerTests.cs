@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using Player.Core;
@@ -10,7 +11,8 @@ public sealed class MpvFactAttribute : FactAttribute
     static readonly bool Available = OperatingSystem.IsWindows()
         && NativeLibrary.TryLoad(Path.Combine(AppContext.BaseDirectory, "libmpv-2.dll"), out _);
 
-    public MpvFactAttribute()
+    public MpvFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber)
     {
         if (!Available) Skip = "libmpv-2.dll not available (run scripts/get-libmpv.ps1)";
     }

@@ -155,6 +155,24 @@ public class AppSettingsTests
         Assert.Null(RecentItem.ResolveThumbPath("missing.jpg", dir.Root));
     }
 
+    [Fact]
+    public void PruneThumbs_DeletesOnlyFramesOutsideTheHistory()
+    {
+        using var dir = new TempDir();
+        var thumbs = Path.Combine(dir.Root, "thumbs");
+        Directory.CreateDirectory(thumbs);
+        foreach (var name in new[] { "KEEP.jpg", "MIGRATED.jpg", "OLD.jpg", "seek-preview-1.jpg", "note.txt" })
+            File.WriteAllText(Path.Combine(thumbs, name), "x");
+        var settings = new AppSettings();
+        settings.Recent.Add(new RecentItem { Path = "a.mkv", Thumb = "KEEP.jpg" });
+        settings.Recent.Add(new RecentItem { Path = "b.mkv", Thumb = @"C:\Old\thumbs\MIGRATED.jpg" });
+
+        settings.PruneThumbs(dir.Root);
+
+        Assert.Equal(["KEEP.jpg", "MIGRATED.jpg", "note.txt", "seek-preview-1.jpg"],
+            Directory.GetFiles(thumbs).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
     sealed class TempDir : IDisposable
     {
         public string Root { get; } = Path.Combine(Path.GetTempPath(), $"nuvora-test-{Guid.NewGuid():N}");

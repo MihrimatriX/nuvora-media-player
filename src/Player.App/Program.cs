@@ -22,19 +22,24 @@ static partial class Program
         {
             // Install registers "Open with" + Default apps entries; update re-points them at the new exe.
             // ponytail: update re-registers even if the user unregistered in Settings; store an opt-out if that matters.
-            velopack.OnAfterInstallFastCallback(_ => { if (OperatingSystem.IsWindows()) FileAssociation.Register(); });
+            velopack.OnAfterInstallFastCallback(_ => { if (OperatingSystem.IsWindows()) OnInstalled(); });
             velopack.OnBeforeUpdateFastCallback(_ => { if (OperatingSystem.IsWindows()) FileAssociation.ReleaseThumbnailHosts(); });
-            velopack.OnAfterUpdateFastCallback(_ => { if (OperatingSystem.IsWindows()) FileAssociation.Register(); });
+            velopack.OnAfterUpdateFastCallback(_ => { if (OperatingSystem.IsWindows()) OnInstalled(); });
             velopack.OnBeforeUninstallFastCallback(_ => { if (OperatingSystem.IsWindows()) RemoveFileAssociation(); });
         }
         velopack.Run();
+
+        // Explorer starts us in the video's folder. Windows looks for programs and DLLs in the current directory, so a
+        // yt-dlp.exe lying next to a downloaded playlist would be run by mpv's URL hook. Paths are made absolute first.
+        args = [.. args.Select(Absolute)];
+        if (OperatingSystem.IsWindows()) Environment.CurrentDirectory = Environment.SystemDirectory;
 
         using var instance = SingleInstance.TryAcquire(InstanceId);
         if (instance is null)
         {
             // Our process got the user's click, so it may hand the foreground to the running one.
             if (OperatingSystem.IsWindows()) AllowSetForegroundWindow(AsfwAny);
-            if (SingleInstance.TrySend(InstanceId, [.. args.Select(Absolute)], TimeSpan.FromSeconds(3))) return;
+            if (SingleInstance.TrySend(InstanceId, args, TimeSpan.FromSeconds(3))) return;
             // Running instance did not answer (hung, shutting down): open in a new window rather than lose the files.
         }
         Instance = instance;
@@ -59,8 +64,15 @@ static partial class Program
         e.Handled = e.Exception is IOException or UnauthorizedAccessException;
     }
 
-    /// <summary>The running instance has a different working directory, so relative paths are resolved here.</summary>
+    /// <summary>Relative paths are resolved before the working directory changes, and before they go to the running instance.</summary>
     static string Absolute(string arg) => File.Exists(arg) || Directory.Exists(arg) ? Path.GetFullPath(arg) : arg;
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static void OnInstalled()
+    {
+        InstallFolder.Protect();
+        FileAssociation.Register();
+    }
 
     /// <summary>Uninstall leaves no "Open with Nuvora" entries pointing at a deleted exe.</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

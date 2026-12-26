@@ -32,12 +32,13 @@ public sealed class SingleInstance : IDisposable
     }
 
     /// <summary>Hands <paramref name="args"/> to the running instance. False when it did not answer in time,
-    /// in which case the caller should start normally rather than lose the files.</summary>
+    /// in which case the caller should start normally rather than lose the files.
+    /// A pipe of the same name opened by another account is refused, so file paths never reach it.</summary>
     public static bool TrySend(string id, string[] args, TimeSpan timeout)
     {
         try
         {
-            using var pipe = new NamedPipeClientStream(".", PipeName(id), PipeDirection.Out);
+            using var pipe = new NamedPipeClientStream(".", PipeName(id), PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(timeout);
             JsonSerializer.Serialize(pipe, args);
             return true;

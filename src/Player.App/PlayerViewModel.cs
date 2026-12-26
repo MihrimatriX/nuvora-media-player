@@ -131,7 +131,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] public partial bool IsPaused { get; set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSilent), nameof(IsVolumeLow), nameof(IsVolumeHigh), nameof(MuteTip))]
     public partial bool IsMuted { get; set; }
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowTitleBlock), nameof(ShowFileChip))] public partial bool IsIdle { get; set; } = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowTitleBlock), nameof(ShowFileChip), nameof(CanExportVideo))] public partial bool IsIdle { get; set; } = true;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(BoostText), nameof(IsSilent), nameof(IsVolumeLow), nameof(IsVolumeHigh))]
     public partial double Volume { get; set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SpeedText))] public partial double Speed { get; set; } = 1;
@@ -353,6 +353,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         Directory.CreateDirectory(_settings.ScreenshotDirectory);
         Directory.CreateDirectory(ThumbDir);
+        _settings.PruneThumbs();
         Directory.CreateDirectory(ShaderCacheDir);
         Directory.CreateDirectory(IccCacheDir);
         Directory.CreateDirectory(WatchLaterDir);
@@ -522,6 +523,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         RememberCurrent();
         _settings.Volume = Volume;
         _settings.Save();
+        StopExport();
         _thumbnailer.Dispose();
         _player.Dispose();
     }
@@ -827,7 +829,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     void RememberCurrent()
     {
         if (IsIdle || _path is null || Duration <= 0) return;
-        var thumbName = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(_path)))[..16] + ".jpg";
+        var thumbName = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_path)))[..16] + ".jpg";
         var thumb = Path.Combine(ThumbDir, thumbName);
         _player.Command("screenshot-to-file", thumb, "video");
         _settings.Remember(new RecentItem
@@ -963,7 +965,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
         try
         {
-            var results = await SubtitleService.SearchAsync(SubtitleQuery, SubtitleLang);
+            var results = await SubtitleService.SearchAsync(SubtitleQuery, SubtitleLang, _settings.OpenSubtitlesApiKey);
             foreach (var r in results) SubtitleResults.Add(r);
             SubtitleSearchStatus = SubtitleResults.Count > 0 ? Loc.F("subs.found", SubtitleResults.Count) : Loc.T("subs.notFound");
         }
@@ -986,7 +988,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         try
         {
             var subsDir = Path.Combine(AppSettings.ConfigDir, "subs");
-            var path = await SubtitleService.DownloadAndDecompressAsync(item, subsDir);
+            var path = await SubtitleService.DownloadAndDecompressAsync(item, subsDir, _settings.OpenSubtitlesApiKey);
             if (!string.IsNullOrEmpty(path))
             {
                 _player.Command("sub-add", path, "select");
@@ -1084,7 +1086,7 @@ public sealed partial class PlayerViewModel : ObservableObject
                 }
                 if (Letterbox) UpdateShaderOpts(); // the bars depend on the video's shape
                 break;
-            case "width": _width = value as double? ?? 0; NotifyStats(); OnPropertyChanged(nameof(HasVideo)); break;
+            case "width": _width = value as double? ?? 0; NotifyStats(); OnPropertyChanged(nameof(HasVideo)); OnPropertyChanged(nameof(CanExportVideo)); break;
             case "metadata/by-key/artist": Artist = value as string; break;
             case "height":
                 var prevH = _height;

@@ -12,8 +12,6 @@ namespace Player.App;
 [SupportedOSPlatform("windows10.0.17763.0")]
 sealed class ShellIntegration : IDisposable
 {
-    const string RecentCategory = "Son açılanlar";
-
     readonly Window _window;
     readonly PlayerViewModel _vm;
     readonly TaskbarButtons? _taskbar;
@@ -31,7 +29,7 @@ sealed class ShellIntegration : IDisposable
         _window = window;
         _vm = vm;
         _hook = WndProc;
-        _taskbar = Try("taskbar", () => new TaskbarButtons(hwnd, new ThumbBarText("Önceki", "Oynat", "Duraklat", "Sonraki")));
+        _taskbar = Try("taskbar", () => new TaskbarButtons(hwnd, new ThumbBarText(Loc.T("shell.previous"), Loc.T("shell.play"), Loc.T("shell.pause"), Loc.T("shell.next"))));
         if (_taskbar is not null)
         {
             _taskbar.Clicked += Execute;
@@ -131,7 +129,7 @@ sealed class ShellIntegration : IDisposable
         var key = string.Join('\n', items.Select(i => i.Path + '\t' + i.Title));
         if (key == _jumpListKey || Environment.ProcessPath is not { } exe) return;
         _jumpListKey = key;
-        Guard(() => JumpList.SetRecent(RecentCategory, items, exe));
+        Guard(() => JumpList.SetRecent(Loc.T("shell.recent"), items, exe));
     }
 
     nint WndProc(nint hwnd, uint msg, nint wParam, nint lParam, ref bool handled)

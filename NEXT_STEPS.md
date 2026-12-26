@@ -1,7 +1,19 @@
-# Proje Durumu (24.10.2026)
+# Proje Durumu (26.12.2026)
 
-Build temiz (0 uyarı), 131 test geçiyor (bu dalda) (libmpv gerektiren 3 test DLL yoksa atlanır). v0.1.0 18.10.2026'da yayınlandı; kurulum Velopack `Setup.exe` + portable zip
-(`release.yml`), tanıtım sayfası GitHub Pages'te.
+Son yayın v0.3.1 (08.12.2026). Kurulum Velopack `Setup.exe` + portable zip (`release.yml`), tanıtım sayfası GitHub Pages'te.
+Testler `dotnet test` ile çalışır; libmpv gerektiren 3 test `lib/libmpv-2.dll` yoksa atlanır.
+
+## 26.12.2026'da eklenenler
+- **Paketler:** Avalonia 12.2, DependencyInjection 11, xUnit v3, Test SDK 18, coverlet 10, libmpv 26.12.2026, GitHub Actions'ın
+  güncel ana sürümleri. `xunit.v3` 3.2.2'de kaldı: Avalonia.Headless.XUnit 12 henüz 4.x desteklemiyor.
+- **Güvenlik:** altyazı indirmede klasör dışına yazma, sınırsız boyut ve yabancı adres kapatıldı; kurulum klasörü diğer hesaplara
+  kapalı; DLL/`yt-dlp` videonun klasöründen yüklenmiyor; tek örnek kanalı yalnızca aynı kullanıcıyla konuşuyor. Ayrıntı: README → Güvenlik.
+- **Gizlilik ve disk:** geçmişi temizlemek kayıtlı kareleri de siliyor, kullanılmayan kareler açılışta temizleniyor; `app.log` 4 MB'ta dönüyor.
+- **Dil:** görev çubuğu düğmeleri, atlama listesi ve video yüzeyi hatası artık arayüz dilini izliyor.
+- **Video dışa aktarma:** açık video ya da A–B aralığı MP4 olarak kaydediliyor (`VideoExporter`, libmpv kodlama kipi). Ayarlar → Dışa Aktar'daki
+  donanım, kodlayıcı ve deinterlace seçenekleri artık çalışıyor. Ayrıntı: README → Video dışa aktarma.
+- **OpenSubtitles:** Ayarlar → Altyazı'ya API anahtarı eklendi; girilirse güncel API kullanılıyor.
+- **Araçlar:** `get-libmpv.ps1` Windows PowerShell 5.1 ile de çalışıyor; Release akışı `0.4` girişini `0.4.0` sayıyor.
 
 ## 22.10.2026'da eklenenler
 - **Katman 1 – sürücü VSR:** RTX VSR / Intel VSR (`vf=d3d11vpp=…:scaling-mode=nvidia|intel`, `hwdec=d3d11va`).
@@ -33,6 +45,12 @@ Build temiz (0 uyarı), 131 test geçiyor (bu dalda) (libmpv gerektiren 3 test D
   doğrudan "DLSS 5" yapmak hukuki risk taşır.
 
 ## Açık kalanlar
+- **Avalonia 12 elle doğrulama:** çerçevesiz pencere (büyütme, tam ekran, kenardan boyutlandırma, farklı DPI'lı ikinci ekran),
+  sürükle-bırak, menüler, panodan URL açma.
+- **Dışa aktarmayı gerçek dosyalarla dene:** AMF ve QuickSync seçenekleri hiçbir kartta denenmedi; HDR10 ana ekran bilgileri (MaxCLL vb.) dosyaya yazılmıyor.
+- **Kod imzalama yok:** SmartScreen uyarısı çıkar, güncellemelerin güvenliği yalnızca GitHub hesabına dayanır.
+- **OpenSubtitles:** yeni API resmi belge açılamadığı için üçüncü taraf OpenAPI tanımına göre yazıldı ve gerçek anahtarla denenmedi. Anahtarsız arama hâlâ
+  eski servisi `TemporaryUserAgent` kimliğiyle kullanıyor; o servis kapanırsa anahtar zorunlu olur.
 - Filtreleri ve Gezgin küçük resimlerini Windows'ta elle doğrula: `looks.glsl` glslang ile derleniyor ama gerçek
   libplacebo + D3D11 üzerinde çalıştırılmadı; HDR (PQ) içerikte görünümler gama kodlu değerler üzerinde çalışır.
 - Katman 1'i RTX 20+ veya Intel Arc olan bir makinede elle test et (Aktif katman = "Sürücü · RTX VSR", OSD fallback).

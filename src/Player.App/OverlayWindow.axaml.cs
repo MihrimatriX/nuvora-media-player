@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -648,9 +649,7 @@ public partial class OverlayWindow : Window
     public async void OpenUrl()
     {
         var top = TopLevel.GetTopLevel(this);
-#pragma warning disable CS0618
-        var clip = top?.Clipboard is { } c ? await c.GetTextAsync() : null;
-#pragma warning restore CS0618
+        var clip = top?.Clipboard is { } c ? await c.TryGetTextAsync() : null;
         var initial = clip is { } s && (s.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || s.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             ? s.Trim() : "";
         if (!string.IsNullOrWhiteSpace(initial))
@@ -918,6 +917,7 @@ public partial class OverlayWindow : Window
             items.Add(new Separator());
             items.Add(Menus.Action(Loc.T("player.captureFrameS"), () => _vm.ScreenshotCommand.Execute(null)));
             items.Add(Menus.Action(Loc.T("menu.openCaptureFolder"), () => _vm.OpenScreenshotFolder()));
+            if (_vm.CanExportVideo) items.Add(Menus.Action(_vm.ExportMenuText, () => _ = _vm.ToggleExportAsync()));
         }
 
         items.Add(new Separator());
