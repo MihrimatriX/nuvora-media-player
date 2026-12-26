@@ -38,7 +38,7 @@ public static class Motion
     /// <summary>Plays the named entrance on <paramref name="v"/>: Fade, Right (slides in from the right), Up, Down, Scale.</summary>
     public static async void Play(Visual v, string kind)
     {
-        if (!Enabled || v.GetVisualRoot() is null) return;
+        if (!Enabled || !v.IsAttachedToVisualTree()) return;
         if (Running.TryGetValue(v, out var previous)) previous.Cancel();
         var cts = new CancellationTokenSource();
         Running.AddOrUpdate(v, cts);

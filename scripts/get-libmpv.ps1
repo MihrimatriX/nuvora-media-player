@@ -11,10 +11,10 @@
   release falls back to the latest LGPL release and verifies its SHA-256 against GitHub's asset digest.
 
 .EXAMPLE
-  pwsh scripts/get-libmpv.ps1
+  powershell -ExecutionPolicy Bypass -File scripts/get-libmpv.ps1
 #>
 param(
-    [string]$Destination = (Join-Path $PSScriptRoot '..' 'lib'),
+    [string]$Destination = (Join-Path (Split-Path $PSScriptRoot) 'lib'),
     [switch]$Force,
     # Release builds: refuse to resolve "latest" when the pin is missing.
     [switch]$RequirePin
@@ -67,7 +67,7 @@ try {
     $url = "https://github.com/$($pin.repo)/releases/download/$tag/$asset"
     Write-Host "Downloading $url"
     try {
-        Invoke-WebRequest $url -OutFile $archive
+        Invoke-WebRequest $url -OutFile $archive -UseBasicParsing
     } catch {
         if ($usedPin -and (Get-HttpStatusCode $_) -eq 404) {
             Write-Notice "Pinned libmpv release $tag was removed upstream (HTTP 404); falling back to latest LGPL release."
@@ -77,7 +77,7 @@ try {
             $archive = Join-Path $tmp $asset
             $url = "https://github.com/$($pin.repo)/releases/download/$tag/$asset"
             Write-Host "Downloading $url"
-            Invoke-WebRequest $url -OutFile $archive
+            Invoke-WebRequest $url -OutFile $archive -UseBasicParsing
         } else {
             throw
         }

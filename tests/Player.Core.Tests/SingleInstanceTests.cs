@@ -31,7 +31,7 @@ public class SingleInstanceTests
         string[] sent = [@"C:\Videos\film ğüş.mkv", "https://example.com/stream.m3u8"];
         Assert.True(await Task.Run(() => SingleInstance.TrySend(id, sent, TimeSpan.FromSeconds(5))));
 
-        Assert.Equal(sent, await received.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(sent, await received.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class SingleInstanceTests
 
         Assert.True(await Task.Run(() => SingleInstance.TrySend(id, ["a"], TimeSpan.FromSeconds(5))));
         Assert.True(await Task.Run(() => SingleInstance.TrySend(id, ["b"], TimeSpan.FromSeconds(5))));
-        await second.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await second.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     [Fact]

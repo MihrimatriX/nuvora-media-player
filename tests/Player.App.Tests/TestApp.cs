@@ -17,6 +17,7 @@ public static class TestApp
 
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
         .UseSkia()
+        .UseHarfBuzz() // separate from Skia since Avalonia 12; UsePlatformDetect adds it in the app
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
         .UseNuvoraFonts();
 }

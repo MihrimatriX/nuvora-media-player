@@ -1,5 +1,9 @@
 using System.Runtime.InteropServices;
 
+// libmpv is loaded from next to this assembly or not at all: the default search also tries the current directory and
+// PATH, where a file named libmpv-2.dll shipped beside a downloaded video would be run.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory | DllImportSearchPath.System32)]
+
 namespace Player.Core;
 
 internal static partial class MpvNative

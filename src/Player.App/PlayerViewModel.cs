@@ -353,6 +353,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         Directory.CreateDirectory(_settings.ScreenshotDirectory);
         Directory.CreateDirectory(ThumbDir);
+        _settings.PruneThumbs();
         Directory.CreateDirectory(ShaderCacheDir);
         Directory.CreateDirectory(IccCacheDir);
         Directory.CreateDirectory(WatchLaterDir);
@@ -827,7 +828,7 @@ public sealed partial class PlayerViewModel : ObservableObject
     void RememberCurrent()
     {
         if (IsIdle || _path is null || Duration <= 0) return;
-        var thumbName = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(_path)))[..16] + ".jpg";
+        var thumbName = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(_path)))[..16] + ".jpg";
         var thumb = Path.Combine(ThumbDir, thumbName);
         _player.Command("screenshot-to-file", thumb, "video");
         _settings.Remember(new RecentItem

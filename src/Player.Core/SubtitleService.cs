@@ -17,7 +17,7 @@ public record SubtitleItem(
 )
 {
     public string DisplayTitle => !string.IsNullOrWhiteSpace(ReleaseName) ? ReleaseName : FileName;
-    public string StatsText => $"★ {Rating:0.0} · {Downloads:N0} indirme · {Format.ToUpperInvariant()}";
+    public string StatsText => $"★ {Rating:0.0} · ↓ {Downloads:N0} · {Format.ToUpperInvariant()}";
     public string LangBadge => LanguageCode.ToUpperInvariant();
 }
 
@@ -26,6 +26,7 @@ public static class SubtitleService
     static readonly HttpClient Client = new()
     {
         Timeout = TimeSpan.FromSeconds(10),
+        MaxResponseContentBufferSize = 16 * 1024 * 1024, // search results; downloads are streamed and limited separately
         DefaultRequestHeaders = { { "User-Agent", "TemporaryUserAgent" } }
     };
 
@@ -95,33 +96,79 @@ public static class SubtitleService
         }
     }
 
+    /// <summary>Text formats OpenSubtitles serves and mpv reads. Anything else is saved as .srt: mpv detects the real
+    /// format from the content, and a server-supplied extension never decides what kind of file lands on disk.</summary>
+    static readonly HashSet<string> Formats = new(StringComparer.OrdinalIgnoreCase) { "srt", "ass", "ssa", "sub", "vtt", "smi", "txt", "mpl" };
+
+    /// <summary>Far above any real subtitle; stops a gzip bomb from filling the disk.</summary>
+    public const long MaxSubtitleBytes = 32 * 1024 * 1024;
+
+    /// <summary>File name for a search result, built from untrusted server data: no folders, no reserved device names,
+    /// and an extension from the known formats.</summary>
+    public static string SafeFileName(SubtitleItem item)
+    {
+        var format = Formats.Contains(item.Format) ? item.Format.ToLowerInvariant() : "srt";
+        var name = Sanitize(item.FileName);
+        if (name.EndsWith("." + format, StringComparison.OrdinalIgnoreCase)) name = name[..^(format.Length + 1)];
+        if (name.Length > 120) name = name[..120];
+        name = name.Trim('.', ' ');
+        if (name.Length == 0) name = $"subtitle_{Sanitize(item.Id)}";
+        if (Regex.IsMatch(name, @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)", RegexOptions.IgnoreCase)) name = "_" + name;
+        return $"{name}.{format}";
+    }
+
+    // Both separators and ':' on every platform, not only what the current one forbids.
+    static string Sanitize(string s) =>
+        string.Join("_", s.Split([.. Path.GetInvalidFileNameChars(), '/', '\\', ':'], StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The download link if it points at OpenSubtitles, always over HTTPS; null otherwise.</summary>
+    public static Uri? DownloadUri(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)) return null;
+        var trusted = new[] { "opensubtitles.org", "opensubtitles.com" }.Any(h =>
+            uri.IdnHost.Equals(h, StringComparison.OrdinalIgnoreCase) || uri.IdnHost.EndsWith("." + h, StringComparison.OrdinalIgnoreCase));
+        if (!trusted || !uri.IsDefaultPort) return null;
+        return uri.Scheme == Uri.UriSchemeHttps ? uri : new UriBuilder(uri) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri;
+    }
+
+    /// <summary>Copies at most <paramref name="maxBytes"/>; a longer source is an error, not a truncated file.</summary>
+    public static async Task CopyLimitedAsync(Stream source, Stream target, long maxBytes, CancellationToken ct = default)
+    {
+        var buffer = new byte[81920];
+        long total = 0;
+        int read;
+        while ((read = await source.ReadAsync(buffer, ct)) > 0)
+        {
+            total += read;
+            if (total > maxBytes) throw new InvalidDataException($"Subtitle is larger than {maxBytes} bytes.");
+            await target.WriteAsync(buffer.AsMemory(0, read), ct);
+        }
+    }
+
     public static async Task<string?> DownloadAndDecompressAsync(SubtitleItem item, string targetDir, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(item.DownloadUrl)) return null;
+        if (DownloadUri(item.DownloadUrl) is not { } uri) return null;
+        string? partial = null;
         try
         {
             Directory.CreateDirectory(targetDir);
-            using var res = await Client.GetAsync(item.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var res = await Client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!res.IsSuccessStatusCode) return null;
 
-            await using var stream = await res.Content.ReadAsStreamAsync(ct);
-            await using var gzip = new GZipStream(stream, CompressionMode.Decompress);
+            var targetFile = Path.Combine(targetDir, SafeFileName(item));
+            partial = $"{targetFile}.{Guid.NewGuid():N}.part";
+            await using (var stream = await res.Content.ReadAsStreamAsync(ct))
+            await using (var gzip = new GZipStream(stream, CompressionMode.Decompress))
+            await using (var fs = File.Create(partial))
+                await CopyLimitedAsync(gzip, fs, MaxSubtitleBytes, ct);
 
-            var safeName = string.Join("_", item.FileName.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries));
-            if (string.IsNullOrWhiteSpace(safeName)) safeName = $"subtitle_{item.Id}.{item.Format}";
-            if (!safeName.EndsWith("." + item.Format, StringComparison.OrdinalIgnoreCase))
-                safeName += "." + item.Format;
-
-            var targetFile = Path.Combine(targetDir, safeName);
-            await using var fs = File.Create(targetFile);
-            await gzip.CopyToAsync(fs, ct);
-
+            File.Move(partial, targetFile, overwrite: true);
             return targetFile;
         }
         catch
         {
+            try { if (partial is not null) File.Delete(partial); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             return null;
         }
     }
 }
-

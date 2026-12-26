@@ -6,5 +6,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Lets Linux (CI, cloud) build the Windows-only projects; nothing Windows-specific runs there. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Every restore checks direct and transitive packages against known advisories. A warning locally, an error on
+         CI, so a vulnerable package cannot reach a release. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors Condition="'$(CI)' == 'true'">$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 </Project>

@@ -9,6 +9,9 @@ namespace Player.App;
 /// file can produce one per frame, each of which used to open, append to and close the log there.</remarks>
 public static class AppLog
 {
+    /// <summary>app.log is moved to app.old.log at this size, so the two together stay bounded.</summary>
+    const long MaxLogBytes = 4 * 1024 * 1024;
+
     static readonly Lock Gate = new();
     static readonly BlockingCollection<string> Pending = new(boundedCapacity: 2000);
 
@@ -69,7 +72,10 @@ public static class AppLog
             lock (Gate)
             {
                 Directory.CreateDirectory(Dir);
-                File.AppendAllText(Path.Combine(Dir, file), newLine ? text + Environment.NewLine : text);
+                var path = Path.Combine(Dir, file);
+                if (new FileInfo(path) is { Exists: true, Length: > MaxLogBytes })
+                    File.Move(path, Path.ChangeExtension(path, ".old.log"), overwrite: true);
+                File.AppendAllText(path, newLine ? text + Environment.NewLine : text);
             }
         }
         catch

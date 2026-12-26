@@ -58,7 +58,7 @@ public partial class MainWindow : Window
             if (videoStarted)
             {
                 AppLog.Warn("video HWND was recreated after mpv started");
-                vm.ErrorText = "Video yüzeyi yeniden oluşturuldu. Oynatıcıyı yeniden başlatın.";
+                vm.ErrorText = Loc.T("error.videoSurfaceLost");
                 return;
             }
             videoStarted = true;
@@ -126,11 +126,9 @@ public partial class MainWindow : Window
     void SyncOverlay()
     {
         if (_overlay is null) return; // OnPropertyChanged runs during InitializeComponent
-        // Maximized borderless windows overhang the screen by the frame width; keep the overlay on the visible part.
-        var margin = OffScreenMargin;
-        _overlay.Position = this.PointToScreen(new Point(margin.Left, margin.Top));
-        _overlay.Width = Math.Max(1, ClientSize.Width - margin.Left - margin.Right);
-        _overlay.Height = Math.Max(1, ClientSize.Height - margin.Top - margin.Bottom);
+        _overlay.Position = this.PointToScreen(default);
+        _overlay.Width = Math.Max(1, ClientSize.Width);
+        _overlay.Height = Math.Max(1, ClientSize.Height);
     }
 
     /// <summary>Windows 11 rounds our corners but not the borderless overlay's, so the header and bar shades it draws

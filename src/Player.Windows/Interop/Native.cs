@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)] // only Windows' own DLLs are imported here
+
 namespace Player.Windows.Interop;
 
 // Shell COM interfaces, declared in vtable order for the COM source generator (no built-in interop, AOT/trim safe).

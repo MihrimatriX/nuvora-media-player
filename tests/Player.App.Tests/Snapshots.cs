@@ -29,7 +29,7 @@ public class Snapshots
     static void Save(OverlayWindow w, string name)
     {
         Pump();
-        w.CaptureRenderedFrame()?.Save(Path.Combine(Dir!, name + ".png"));
+        w.CaptureRenderedFrame()?.Save(Path.Combine(Dir!, name + ".png"), PngBitmapEncoderOptions.Default);
     }
 
     static string CreateGradientThumb(string path, byte r1, byte g1, byte b1, byte r2, byte g2, byte b2)
@@ -55,7 +55,7 @@ public class Snapshots
             }
             Marshal.Copy(buf, 0, fb.Address, buf.Length);
         }
-        wb.Save(path);
+        wb.Save(path, PngBitmapEncoderOptions.Default);
         return path;
     }
 

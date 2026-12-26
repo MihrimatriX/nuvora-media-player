@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (SemVer, e.g. 0.3.1 or 0.3.1-beta.1)
+        description: Release version (SemVer, e.g. 0.4.0 or 0.4.0-beta.1; 0.4 is read as 0.4.0)
         required: true
       publish:
         description: Publish as a GitHub Release (creates tag v<version>; uncheck for dry-run artifact only)
@@ -39,9 +39,9 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
@@ -68,6 +68,7 @@ jobs:
             $v = "0.0.1-pr.$env:RUN_NUMBER"
             $publish = $false
           }
+          if ($v -match '^\d+\.\d+$') { $v += '.0' } # "0.4" means 0.4.0
           if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Not a SemVer version: $v" }
           if ($publish -and $v -match 'dryrun') {
             throw "Refusing to publish a dry-run version ($v). Uncheck 'publish' for a dry run."
@@ -111,6 +112,7 @@ jobs:
           dotnet publish src/Player.App/Player.App.csproj -c Release -r win-x64 --self-contained `
             -p:Version=${{ steps.version.outputs.value }} -o publish
           if ($LASTEXITCODE -ne 0) { throw "app publish failed" }
+          Remove-Item publish/lib*.pdb # native SkiaSharp/HarfBuzz symbols, 100 MB in the portable zip; ours stay for crash logs
           # Explorer thumbnail provider (NativeAOT DLL, needs the runner's MSVC linker); loads libmpv-2.dll beside it.
           dotnet publish src/Player.Thumbnails/Player.Thumbnails.csproj -c Release -r win-x64 `
             -p:Version=${{ steps.version.outputs.value }} -o thumbnails
@@ -121,7 +123,7 @@ jobs:
           Copy-Item THIRD_PARTY.md publish/licenses/
           $buildInfo = if (Test-Path lib/libmpv-build.json) { 'lib/libmpv-build.json' } else { 'scripts/libmpv.json' }
           Copy-Item $buildInfo publish/licenses/libmpv-build.json
-          Copy-Item licenses/LGPL-2.1.txt publish/licenses/ # vendored: gnu.org times out from runners
+          Copy-Item licenses/*.txt publish/licenses/ # vendored: gnu.org times out from runners
 
       - name: Portable zip
         run: |
@@ -208,7 +210,7 @@ jobs:
 
       - name: Upload packages (dry run)
         if: steps.version.outputs.publish != 'true'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nuvora-${{ steps.version.outputs.value }}
           path: Releases/
